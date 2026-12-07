@@ -1,0 +1,13 @@
+<form class="as-panel">
+  <header class="as-hero"><img src="{{actor.img}}" alt=""><div><h2>{{actor.name}}</h2><small>{{asT "Sobrevivência e descanso"}}</small></div></header>
+  <div class="as-fields"><label>{{asT "Personagem"}}<select name="actorUuid">{{#each actors}}<option value="{{uuid}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}</select></label><label>{{asT "Tipo de descanso"}}<select name="restType"><option value="long" {{#unless short}}selected{{/unless}}>{{asT "Descanso longo"}}</option><option value="short" {{#if short}}selected{{/if}}>{{asT "Descanso curto"}}</option></select></label></div>
+  <div class="as-stats"><div><i class="fa-solid fa-heart"></i><small>{{asT "Vida"}}</small><strong>{{hp.value}} / {{hp.max}}</strong></div><div><i class="fa-solid fa-brain"></i><small>{{asT "Estresse"}}</small><strong>{{stress}} / {{cap}}</strong></div><div><i class="fa-solid fa-person-walking"></i><small>{{asT "Exaustão"}}</small><strong>{{exhaustion}}</strong></div></div>
+  <section class="as-box"><h3><i class="fa-solid fa-campground"></i> {{asT "Ambiente"}}</h3><select name="environment" {{#unless gm}}disabled{{/unless}}>{{#each environments}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select><small data-risk></small><p>{{asT "O mestre define o ambiente; ele afeta apenas o estresse opcional."}}</p></section>
+  <section class="as-box" data-supplies><h3><i class="fa-solid fa-utensils"></i> {{asT "Provisões"}}</h3>
+    <div class="as-fields"><label>{{asT "Comida"}}<select name="food"><option value="none">{{asT "Nada"}}</option><option value="supplied">{{asT "Fornecida externamente"}}</option>{{#each items}}<option value="{{id}}">{{name}} ({{quantity}})</option>{{/each}}</select></label><label>{{asT "Água"}}<select name="water"><option value="none">{{asT "Nada"}}</option><option value="supplied">{{asT "Fornecida externamente"}}</option>{{#each items}}<option value="{{id}}">{{name}} ({{quantity}})</option>{{/each}}</select></label></div>
+    <p>{{asT "Cada escolha consome uma unidade do inventário ao concluir o descanso."}}</p>
+    <div class="as-switches"><label><input type="checkbox" name="foodExempt" {{#if foodExempt}}checked{{/if}} {{#unless gm}}disabled{{/unless}}> {{asT "Não precisa comer"}}</label><label><input type="checkbox" name="waterExempt" {{#if waterExempt}}checked{{/if}} {{#unless gm}}disabled{{/unless}}> {{asT "Não precisa beber"}}</label></div>
+  </section>
+  <section class="as-summary"><strong data-summary></strong><small>{{asT "A recuperação de PV, dados de vida e recursos seguirá o descanso nativo."}}</small></section>
+  <footer><button type="submit"><i class="fa-solid fa-bed"></i> {{asT "Realizar descanso"}}</button></footer>
+</form>

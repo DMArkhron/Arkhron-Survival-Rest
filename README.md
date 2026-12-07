@@ -1,0 +1,32 @@
+# Arkhron — Survival & Rest v0.1.0
+
+Módulo independente para Foundry V14 / D&D5e 5.3.0. Inspirado no conceito de administração de provisões no descanso; implementação original. Requer Arkhron Hub 0.7.0 ou posterior.
+
+## Primeira versão
+
+- Painel ao iniciar descanso curto/longo individual do personagem. A opção pode ser desativada nas configurações.
+- Seleção de alimento e água de itens físicos com quantidade positiva, ou fornecimento externo. O jogador deve selecionar o item correto; não há classificação automática nesta versão.
+- Isenções de alimentação e hidratação editáveis pelo mestre.
+- Ambiente seguro, exposto ou hostil, configurável pelo mestre.
+- Estresse como regra homebrew opcional: +1 por falta de comida/água, +1 exposto ou +2 hostil; recuperação de 1 com provisões em ambiente seguro. Limite e recuperação configuráveis.
+- Conversão opcional de novos limiares de estresse em exaustão (desativada por padrão), sem substituir a recuperação nativa.
+- Descansos curtos não consomem provisões por padrão. Descansos nativos continuam responsáveis pelo gasto de dados de vida, PV e recuperação de recursos.
+- Os itens são debitados no hook de conclusão nativa; cancelar antes da conclusão não debita provisões. O Foundry pode ter gasto dados de vida durante seu próprio diálogo de descanso curto. O módulo não reverte operações anteriores do sistema.
+
+Não substitui regras nativas de fome, sede, calendário nem módulos de recuperação. Não habilite junto de outro substituto de descansos sem testar conflitos. A versão inicial não inclui compra, poções, qualidade de comida, condições diárias ou testes ambientais; serão trabalhados após validar o núcleo.
+
+## Uso
+
+Instale pelo manifest:
+
+```
+https://raw.githubusercontent.com/DMArkhron/Arkhron-Survival-Rest/main/module.json
+```
+
+Ou extraia a pasta `arkhron-survival` do ZIP versionado em Data/modules. Habilite o Hub e o módulo em um mundo D&D5e. Use o ícone de acampamento do Hub ou o botão nativo de descanso na ficha. Selecione provisões, ambiente (mestre) e confirme; o diálogo nativo é exibido em seguida.
+
+O Hub utiliza a API pública `game.modules.get("arkhron-survival").api.openRest()`.
+
+Idioma por cliente: Português, English, Español, Русский, Deutsch, Français e Italiano. Conteúdo do usuário permanece inalterado.
+
+Testes: `node --test tests/*.test.mjs`. Teste no seu Foundry antes de usar em uma campanha ativa.
