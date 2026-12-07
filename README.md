@@ -1,4 +1,6 @@
-# Arkhron [D&D5e] — Survival & Rest v0.8.1
+# Arkhron [D&D5e] — Survival & Rest v0.8.2
+
+Responsive provision cards use full-width horizontal layouts, separate inventory quantities, wrapping labels, and color-coded effect badges. The layout adapts to all seven languages and hides disabled rule effects.
 
 The Items directory also contains **Arkhron — Provisions**, organized by seven language folders, each containing 30 localized items in six categories. Earlier catalog folders and items are migrated without replacing existing item IDs or custom properties. Compendiums remain available independently.
 
