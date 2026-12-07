@@ -1,9 +1,9 @@
 import {LANGUAGES,translate} from "./i18n.mjs";
-import {CATEGORY_LABELS,categoryLabel,categoryFor,flavorText} from "./descriptions.mjs";
+import {categoryLabel,flavorText} from "./descriptions.mjs";
 import {stageEffects} from "./stages.mjs";
-import {RULE_GUIDES,guideHTML} from "./guides.mjs";
+import {languageCatalog,localizedDescription} from "./compendium.mjs";
 import {SETTINGS_GROUPS,settingText,settingHint} from "./settings.mjs";
-import {ENVIRONMENTS,calculateRest,planConsumption,mergeItemUpdates,PROVISIONS,INTOX_CAP,intoxAfter,catalogData,CANTEEN_ID,CANTEEN_CAP,canFillCanteen,stageIndex,stageName,INTOX_RECOVERY,nutritionOutcome,restRuleState} from "./model.mjs";
+import {ENVIRONMENTS,calculateRest,planConsumption,mergeItemUpdates,INTOX_CAP,intoxAfter,catalogData,CANTEEN_ID,canFillCanteen,stageIndex,stageName,INTOX_RECOVERY,nutritionOutcome,restRuleState} from "./model.mjs";
 const ID="arkhron-survival",MARK="arkhronSurvivalRest",plans=new Map(),busy=new Set();
 const {ApplicationV2,HandlebarsApplicationMixin}=foundry.applications.api;
 const Base=HandlebarsApplicationMixin(ApplicationV2);
@@ -12,31 +12,9 @@ const valid=a=>a?.type==="character"&&a.isOwner;
 const stats=a=>({stress:Number(a.getFlag(ID,"stress")??0),intoxication:intoxAfter(a.getFlag(ID,"intoxication")),foodExempt:!!a.getFlag(ID,"foodExempt"),waterExempt:!!a.getFlag(ID,"waterExempt")});
 const inventory=a=>a.items.filter(i=>["food","water","alcohol"].includes(i.getFlag(ID,"provision")?.kind)&&Number(i.system.quantity)>0).map(i=>{const meta=i.getFlag(ID,"provision"),data=catalogData(meta.catalogId);return {...meta,...data?.provision,id:i.id,name:i.name,img:data?.img??i.img,quantity:Number(i.system.quantity)};});
 const benefits=(actor,food,water)=>{const items=inventory(actor).filter(i=>[food,water].includes(i.id));return {bonusRelief:items.reduce((n,i)=>n+Math.max(0,Number(i.relief)||0),0),added:items.reduce((n,i)=>n+(i.kind==="alcohol"?Math.max(0,Number(i.intoxication)||0):0),0)};};
-async function createCatalog(){
-  if(!game.user.isGM)return;
-  let folder=game.folders.find(f=>f.type==="Item"&&f.name==="Arkhron — Provisions");
-  if(!folder)folder=await Folder.create({name:"Arkhron — Provisions",type:"Item"});
-  const categories={};
-  for(const key of Object.keys(CATEGORY_LABELS)){
-    const name=categoryLabel(key,get("language"));
-    categories[key]=game.folders.find(f=>f.type==="Item"&&f.folder?.id===folder.id&&(f.getFlag(ID,"category")===key||f.name===name));
-    if(!categories[key])categories[key]=await Folder.create({name,type:"Item",folder:folder.id,flags:{[ID]:{category:key}}});
-  }
-  const missing=PROVISIONS.filter(([id])=>!game.items.some(i=>i.getFlag(ID,"provision")?.catalogId===id));
-  if(missing.length)await Item.createDocuments(missing.map(([id])=>{const d=catalogData(id);return {name:tr(d.name),type:"consumable",img:d.img,folder:categories[categoryFor(id,d.provision.kind,d.provision.skill)].id,system:{quantity:1,price:d.price,weight:d.weight,description:{value:provisionDescription(d)}},flags:{[ID]:{provision:d.provision,descriptionVersion:1}}};}));
-  if(!game.items.some(i=>i.getFlag(ID,"canteen")===true))await Item.createDocuments([{name:tr("Cantil reutilizável"),type:"container",img:"modules/"+ID+"/assets/"+CANTEEN_ID+".webp",folder:categories.containers.id,system:{quantity:1,price:{value:2,denomination:"sp"},weight:{value:1,units:"lb"},capacity:{count:CANTEEN_CAP},description:{value:flavorParagraph(CANTEEN_ID)+paragraph(tr("Guarda até quatro porções de bebidas. Arraste bebidas para dentro do cantil."))}},flags:{[ID]:{canteen:true,descriptionVersion:1}}}]);
-  return {root:folder,categories};
-}
 const paragraph=line=>"<p>"+String(line).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]))+"</p>";
 const flavorParagraph=id=>paragraph(flavorText(id,get("language")));
-function provisionDescription(data){
-  const {relief,intoxication,skill,bonus}=data.provision;
-  const lines=[tr("Consumido durante o descanso.")];
-  if(relief)lines.push("−"+relief+" "+tr("Estresse"));
-  if(intoxication)lines.push("+"+intoxication+" "+tr("Embriaguez"));
-  if(skill&&bonus)lines.push("+"+bonus+" "+game.i18n.localize(CONFIG.DND5E.skills[skill]?.label??skill)+" · "+tr("Até 8 horas ou o próximo descanso."));
-  return flavorParagraph(data.provision.catalogId)+lines.map(paragraph).join("");
-}
+const provisionDescription=data=>localizedDescription(data,get("language"));
 function validateCanteen(item,changed={}){
   const collection=item.actor?.items??game.items;
   const system=foundry.utils.expandObject(changed).system??{};
@@ -79,7 +57,7 @@ function syncIntox(actor){
   job.finally(()=>{if(stageQueues.get(actor.uuid)===job)stageQueues.delete(actor.uuid);}).catch(()=>{});
   return job;
 }
-function catalogUpdate(item,folders){
+function catalogUpdate(item){
   const old=item.getFlag(ID,"provision"),data=catalogData(old?.catalogId);
   const canteen=item.getFlag(ID,"canteen")===true;
   if(!data&&!canteen)return null;
@@ -89,13 +67,6 @@ function catalogUpdate(item,folders){
   if(item.getFlag(ID,"descriptionVersion")!==1){
     update["system.description.value"]=existing?flavorParagraph(id)+existing:canteen?flavorParagraph(id)+paragraph(tr("Guarda até quatro porções de bebidas. Arraste bebidas para dentro do cantil.")):provisionDescription(data);
     update["flags."+ID+".descriptionVersion"]=1;
-  }
-  if(folders&&!item.system.container){
-    const category=categoryFor(id,data?.provision.kind,data?.provision.skill);
-    const folderId=item.folder?.id;
-    if(!folderId||folderId===folders.root.id||Object.values(folders.categories).some(f=>f.id===folderId)){
-      const target=folders.categories[category].id;if(folderId!==target)update.folder=target;
-    }
   }
   if(canteen)return Object.keys(update).length>1?update:null;
   if(item.img!==data.img)update.img=data.img;
@@ -113,8 +84,7 @@ function catalogUpdate(item,folders){
 }
 async function refreshCatalog(){
   if(!game.user.isGM||game.users.activeGM?.id!==game.user.id)return;
-  const folders=await createCatalog();
-  const updates=game.items.map(i=>catalogUpdate(i,folders)).filter(Boolean);if(updates.length)await Item.updateDocuments(updates);
+  const updates=game.items.map(i=>catalogUpdate(i)).filter(Boolean);if(updates.length)await Item.updateDocuments(updates);
   const actors=new Map(game.actors.map(a=>[a.uuid,a]));
   for(const scene of game.scenes)for(const token of scene.tokens)if(!token.actorLink&&token.actor)actors.set(token.actor.uuid,token.actor);
   for(const actor of actors.values()){
@@ -125,13 +95,40 @@ async function refreshCatalog(){
 }
 async function createRulesCompendium(){
   if(!game.user.isGM||game.users.activeGM?.id!==game.user.id)return;
-  const name="arkhron-survival-rules";
-  let pack=game.packs.get("world."+name);
-  if(!pack){pack=await foundry.documents.collections.CompendiumCollection.createCompendium({name,label:"Arkhron — Survival & Rest | Rules",type:"JournalEntry",package:"world"});if(pack.locked)await pack.configure({locked:false});}
-  if(pack.locked)return;
-  const docs=await pack.getDocuments();
-  const missing=Object.entries(RULE_GUIDES).filter(([lang])=>!docs.some(d=>d.getFlag(ID,"guideLanguage")===lang));
-  if(missing.length)await pack.documentClass.createDocuments(missing.map(([lang,guide])=>({name:guide.title+" ["+lang+"]",flags:{[ID]:{guideLanguage:lang}},pages:[{name:guide.title,type:"text",text:{content:guideHTML(lang),format:1}}]})),{pack:pack.collection});
+  const ensureFolder=async(name,key,parent=null)=>{
+    const match=game.folders.find(f=>f.type==="Compendium"&&(f.folder?.id??null)===(parent?.id??null)&&(f.getFlag(ID,"compendiumFolder")===key||f.name===name));
+    return match??Folder.create({name,type:"Compendium",folder:parent?.id??null,flags:{[ID]:{compendiumFolder:key}}});
+  };
+  const root=await ensureFolder("Arkhron — Survival & Rest","root");
+  const ensurePack=async(name,label,type,folder)=>{
+    let pack=game.packs.get("world."+name);
+    if(!pack){pack=await foundry.documents.collections.CompendiumCollection.createCompendium({name,label,type,package:"world"});if(pack.locked)await pack.configure({locked:false});}
+    if((pack.folder?.id??pack.folder)!==folder.id)await pack.setFolder(folder);
+    return pack;
+  };
+  for(const lang of ["en",...Object.keys(LANGUAGES).filter(l=>l!=="en")]){
+    const catalog=languageCatalog(lang),folder=await ensureFolder(catalog.folder,lang,root);
+    const items=await ensurePack(catalog.itemPack,catalog.labels[0],"Item",folder);
+    const guide=await ensurePack(catalog.guidePack,catalog.labels[1],"JournalEntry",folder);
+    if(!items.locked){
+      const docs=await items.getDocuments();
+      const missing=catalog.items.filter(({source})=>!docs.some(d=>source.flags[ID].canteen?d.getFlag(ID,"canteen")===true:d.getFlag(ID,"provision")?.catalogId===source.flags[ID].provision.catalogId));
+      if(missing.length){
+        const categories={};
+        for(const key of new Set(missing.map(i=>i.category))){
+          const label=categoryLabel(key,lang),match=f=>f&&(f.getFlag(ID,"category")===key||f.name===label);
+          categories[key]=items.folders?.find?.(match)??docs.map(d=>d.folder).find(match)??await Folder.create({name:label,type:"Item",flags:{[ID]:{category:key}}},{pack:items.collection});
+        }
+        await items.documentClass.createDocuments(missing.map(({source,category})=>({...source,folder:categories[category].id})),{pack:items.collection});
+      }
+    }
+    if(!guide.locked){
+      const docs=await guide.getDocuments();
+      if(!docs.some(d=>d.getFlag(ID,"guideLanguage")===lang))await guide.documentClass.createDocuments([catalog.journal],{pack:guide.collection});
+    }
+  }
+  const legacy=game.packs.get("world.arkhron-survival-rules");
+  if(legacy){const archive=await ensureFolder("Legacy","legacy",root);if((legacy.folder?.id??legacy.folder)!==archive.id)await legacy.setFolder(archive);}
 }
 class SurvivalSettings extends Base{
   static DEFAULT_OPTIONS={id:"arkhron-survival-settings",classes:["as-app"],window:{title:"Arkhron — Survival & Rest",resizable:true},position:{width:650,height:740}};
@@ -278,7 +275,7 @@ function renderMeters(app,html){
 }
 Hooks.once("init",()=>{
   if(game.system.id!=="dnd5e")return;
-  game.settings.register(ID,"language",{name:"Survival & Rest — Language / Idioma / Язык",hint:"Português • English • Español • Русский • Deutsch • Français • Italiano",scope:"client",config:true,type:String,choices:LANGUAGES,default:"pt-BR",requiresReload:true});
+  game.settings.register(ID,"language",{name:"Survival & Rest — Language / Idioma / Язык",hint:"Português • English • Español • Русский • Deutsch • Français • Italiano",scope:"client",config:true,type:String,choices:LANGUAGES,default:"en",requiresReload:true});
   Handlebars.registerHelper("asT",tr);
   const setting=(key,label,type,value,extra={})=>game.settings.register(ID,key,{name:tr(label),scope:"world",config:false,type,default:value,...extra});
   game.settings.registerMenu(ID,"survivalSettings",{name:settingText("settings",get("language")),label:settingText("settings",get("language")),icon:"fa-solid fa-sliders",type:SurvivalSettings,restricted:true});

@@ -97,5 +97,5 @@ const rows=[
 ];
 const dict=new Map(rows.map(x=>[x[0],x]));
 export const translationKeys=Object.freeze([...dict.keys()]);
-export function translate(key,language="pt-BR"){return dict.get(key)?.[Math.max(0,Object.keys(LANGUAGES).indexOf(language))]??key;}
+export function translate(key,language="en"){return dict.get(key)?.[(Object.hasOwn(LANGUAGES,language)?Object.keys(LANGUAGES).indexOf(language):Object.keys(LANGUAGES).indexOf("en"))]??key;}
 export function hasTranslation(key,language){return !!dict.get(key)?.[Object.keys(LANGUAGES).indexOf(language)];}

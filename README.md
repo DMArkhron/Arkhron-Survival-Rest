@@ -1,17 +1,17 @@
-# Arkhron [D&D5e] — Survival & Rest v0.7.1
+# Arkhron [D&D5e] — Survival & Rest v0.8.0
 
 ## Configuração modular
 
 Em Configurações do jogo → Survival & Rest → Configurar sobrevivência, habilite alimentação e bebida, estresse e embriaguez independentemente. A opção de exaustão por privação é uma simplificação opcional baseada no descanso longo (um dia): sem bebida +1, a partir do quinto dia consecutivo sem comida +1; bloqueia a recuperação enquanto persistir privação. Para aplicar as regras oficiais completas (quantidades por tamanho, porções parciais e calendário), deixe a opção desativada e utilize o registro de consumo com adjudicação do mestre.
 
-Na primeira entrada do mestre, é criado o compêndio de Registros de Diário do mundo **Arkhron — Survival & Rest | Rules**, com uma entrada em cada um dos sete idiomas. Entradas existentes são preservadas.
+Na primeira entrada do mestre, é criada a pasta **Arkhron — Survival & Rest** no diretório de Compêndios, com sete subpastas por idioma. Cada uma contém um compêndio de 30 itens (seis categorias) e um compêndio com o guia de regras naquele idioma. Os itens importados e os guias existentes são preservados; o compêndio antigo fica em Legacy. O inglês é o idioma inicial, com preferências salvas preservadas.
 
 Módulo independente para Foundry V14 / D&D5e 5.3.0. Inspirado no conceito de administração de provisões no descanso; implementação original. Requer Arkhron Hub 0.7.0 ou posterior.
 
 ## Recursos
 
 - Painel ao iniciar descanso curto/longo individual do personagem. A opção pode ser desativada nas configurações.
-- Catálogo de 29 provisões e um cantil reutilizável, com 30 ícones originais pintados digitalmente em WebP, preço, peso e descrições narrativas em sete idiomas; criado automaticamente quando o mestre entra no mundo. A pasta `Arkhron — Provisions` contém seis subpastas: alimentos básicos, refeições, alimentos exóticos, bebidas não alcoólicas, bebidas alcoólicas e recipientes. As descrições já existentes são preservadas ao adicionar o texto narrativo. Apenas itens marcados pelo módulo aparecem nas opções.
+- Catálogo de 29 provisões e um cantil reutilizável, com 30 ícones originais pintados digitalmente em WebP, preço, peso e descrições narrativas em sete idiomas; disponível nos compêndios por idioma. As seis categorias são alimentos básicos, refeições, alimentos exóticos, bebidas não alcoólicas, bebidas alcoólicas e recipientes. Arraste os itens diretamente do compêndio para a ficha ou importe para o Diretório de Itens. As descrições e os itens existentes são preservados. Apenas itens marcados pelo módulo aparecem nas opções.
 - Cards de provisões com quantidade e efeitos; consumo ao concluir o descanso.
 - Barras de estresse e embriaguez sob os dados de vida na ficha nativa, com ajuste manual pelos usuários que controlam o personagem.
 - Embriaguez (0–20): cerveja +1/−1 estresse, vinho +2/−2, destilado +3/−3, vinho nobre +4/−4, destilado envelhecido +5/−5. Descanso curto −3 e longo −9 (configuráveis) antes da bebida selecionada. As barras contínuas mudam de cor a cada estágio e destacam o estado atual. Active Effects automáticos ao alterar as barras ou finalizar o descanso, não cumulativos para estresse e cumulativos para embriaguez. Os dois conjuntos de efeitos podem ser desabilitados nas configurações.
