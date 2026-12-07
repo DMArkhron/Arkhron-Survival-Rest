@@ -1,5 +1,7 @@
 export const LANGUAGES=Object.freeze({"pt-BR":"Português (Brasil)",en:"English",es:"Español",ru:"Русский",de:"Deutsch",fr:"Français",it:"Italiano"});
 const rows=[
+["Vinho nobre","Fine wine","Vino noble","Благородное вино","Edler Wein","Vin noble","Vino pregiato"],
+["Destilado envelhecido","Aged spirits","Destilado añejo","Выдержанный напиток","Gereifte Spirituose","Spiritueux vieilli","Distillato invecchiato"],
 ["Embriaguez","Intoxication","Embriaguez","Опьянение","Trunkenheit","Ivresse","Ebbrezza"],
 ["Embriagado","Drunk","Ebrio","Пьян","Betrunken","Ivre","Ubriaco"],
 ["Embriaguez 4+: aplicar Envenenado","Intoxication 4+: apply Poisoned","Embriaguez 4+: aplicar Envenenado","Опьянение 4+: наложить Отравление","Trunkenheit 4+: Vergiftet anwenden","Ivresse 4+ : appliquer Empoisonné","Ebbrezza 4+: applica Avvelenato"],

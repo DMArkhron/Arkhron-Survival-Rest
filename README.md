@@ -1,14 +1,14 @@
-# Arkhron — Survival & Rest v0.2.0
+# Arkhron [D&D5e] — Survival & Rest v0.3.0
 
 Módulo independente para Foundry V14 / D&D5e 5.3.0. Inspirado no conceito de administração de provisões no descanso; implementação original. Requer Arkhron Hub 0.7.0 ou posterior.
 
 ## Primeira versão
 
 - Painel ao iniciar descanso curto/longo individual do personagem. A opção pode ser desativada nas configurações.
-- Catálogo próprio de nove itens consumíveis com categorias de comida, bebidas e álcool. O mestre cria o catálogo pelo painel e arrasta os itens do Diretório de Itens para os inventários. Apenas itens marcados pelo módulo aparecem nas opções.
+- Catálogo próprio de onze itens consumíveis com categorias de comida, bebidas e álcool, ícones SVG incluídos e preços. O mestre cria ou completa o catálogo pelo painel e arrasta os itens do Diretório de Itens para os inventários. Apenas itens marcados pelo módulo aparecem nas opções.
 - Cards de provisões com quantidade e efeitos; consumo imediato pelo painel ou ao concluir o descanso.
 - Barras de estresse e embriaguez sob os dados de vida na ficha nativa, com ajuste manual pelos usuários que controlam o personagem.
-- Embriaguez (0–6): cerveja +1, vinho +2, destilado +3; descanso curto −1 e longo −2 antes da bebida selecionada. A partir de 4, aplica a condição Envenenado opcionalmente, por um efeito próprio do módulo. Alimentos e bebidas especiais podem reduzir estresse.
+- Embriaguez (0–20): cerveja +2/−1 estresse, vinho +4/−2, destilado +6/−3, vinho nobre +8/−4, destilado envelhecido +10/−5. Descanso curto −1 e longo −2 antes da bebida selecionada. Sem penalidades automáticas por nível nesta versão; o efeito antigo do módulo é removido.
 - Isenções de alimentação e hidratação editáveis pelo mestre.
 - Ambiente seguro, exposto ou hostil, configurável pelo mestre.
 - Estresse como regra homebrew opcional: +1 por falta de comida/água, +1 exposto ou +2 hostil; recuperação de 1 com provisões em ambiente seguro. Limite e recuperação configuráveis.
