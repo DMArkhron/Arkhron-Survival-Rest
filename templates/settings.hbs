@@ -6,7 +6,7 @@
     {{#each fields}}
     <label class="as-config-field {{#if primary}}as-primary{{/if}}">
       <span><strong>{{label}}</strong><small>{{hint}}</small></span>
-      {{#if isBoolean}}<input class="as-toggle" type="checkbox" name="{{key}}" data-setting {{#if primary}}data-primary{{/if}} {{#if value}}checked{{/if}}>
+      {{#if isBoolean}}<input class="as-toggle" type="checkbox" role="switch" name="{{key}}" data-setting {{#if primary}}data-primary{{/if}} {{#if value}}checked{{/if}}><span class="as-toggle-ui" aria-hidden="true"></span>
       {{else if isSelect}}<select name="{{key}}" data-setting>{{#each choices}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select>
       {{else}}<input type="number" name="{{key}}" data-setting value="{{value}}" min="{{range.min}}" max="{{range.max}}" step="{{range.step}}" required>{{/if}}
     </label>

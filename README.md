@@ -1,4 +1,4 @@
-# Arkhron [D&D5e] — Survival & Rest v0.7.0
+# Arkhron [D&D5e] — Survival & Rest v0.7.1
 
 ## Configuração modular
 
