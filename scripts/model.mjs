@@ -7,6 +7,15 @@ export function stageIndex(kind,value){return Math.min(STAGES[kind].length-1,Mat
 export function stageName(kind,value){return STAGES[kind][stageIndex(kind,value)];}
 export function stageMarks(max){return Array.from({length:Math.max(0,Math.ceil(max/4)-1)},(_,i)=>(i+1)*4);}
 export const INTOX_RECOVERY={short:3,long:9};
+export function restRuleState(type,{nutritionEnabled=true,stressEnabled=true,intoxEnabled=true,shortSupplies=false,stressShort=false}={}){
+ return {needs:nutritionEnabled&&(type==="long"||shortSupplies),track:stressEnabled&&(type==="long"||stressShort),alcohol:intoxEnabled};
+}
+// A long rest stands in for one day's provisions; the GM decides whether to automate exhaustion.
+export function nutritionOutcome(previous,food,water,{daily=true,automatic=false}={}){
+ const days=Math.max(0,integer(previous));
+ const missed=daily?(food?0:days+1):days;
+ return {missed,food,water,gain:daily&&automatic?(missed>=5?1:0)+(water?0:1):0,blocksRecovery:daily&&automatic&&(!water||missed>=5)};
+}
 export const PROVISIONS=[
  ["ration","Ração de viagem","food",0,0,5,"sp",2,"phb",true],["bread","Pão","food",0,0,2,"cp",1,"phb"],["cheese","Queijo","food",0,0,1,"sp",0.5,"phb"],["meat","Carne seca","food",0,0,2,"sp",0.5],["stew","Ensopado","food",1,0,3,"sp",1],
  ["meal-squalid","Refeição miserável","food",0,0,1,"cp",0.5,"phb"],["meal-poor","Refeição pobre","food",0,0,2,"cp",0.75,"phb"],["meal-modest","Refeição modesta","food",1,0,1,"sp",1,"phb"],["meal-comfortable","Refeição confortável","food",2,0,2,"sp",1.25,"phb"],["meal-wealthy","Refeição rica","food",3,0,3,"sp",1.5,"phb"],["meal-aristocratic","Refeição aristocrática","food",4,0,6,"sp",2,"phb"],

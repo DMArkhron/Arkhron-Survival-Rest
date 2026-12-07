@@ -1,4 +1,10 @@
-# Arkhron [D&D5e] — Survival & Rest v0.6.1
+# Arkhron [D&D5e] — Survival & Rest v0.7.0
+
+## Configuração modular
+
+Em Configurações do jogo → Survival & Rest → Configurar sobrevivência, habilite alimentação e bebida, estresse e embriaguez independentemente. A opção de exaustão por privação é uma simplificação opcional baseada no descanso longo (um dia): sem bebida +1, a partir do quinto dia consecutivo sem comida +1; bloqueia a recuperação enquanto persistir privação. Para aplicar as regras oficiais completas (quantidades por tamanho, porções parciais e calendário), deixe a opção desativada e utilize o registro de consumo com adjudicação do mestre.
+
+Na primeira entrada do mestre, é criado o compêndio de Registros de Diário do mundo **Arkhron — Survival & Rest | Rules**, com uma entrada em cada um dos sete idiomas. Entradas existentes são preservadas.
 
 Módulo independente para Foundry V14 / D&D5e 5.3.0. Inspirado no conceito de administração de provisões no descanso; implementação original. Requer Arkhron Hub 0.7.0 ou posterior.
 

@@ -1,0 +1,17 @@
+<form class="as-config">
+  <header class="as-config-hero"><i class="fa-solid fa-sliders"></i><div><h2>{{title}}</h2><small>Arkhron [D&amp;D5e] — Survival &amp; Rest</small></div></header>
+  {{#each groups}}
+  <section class="as-rule-card" data-rule="{{id}}">
+    <h3><i class="fa-solid {{icon}}"></i> {{label}}</h3>
+    {{#each fields}}
+    <label class="as-config-field {{#if primary}}as-primary{{/if}}">
+      <span><strong>{{label}}</strong><small>{{hint}}</small></span>
+      {{#if isBoolean}}<input class="as-toggle" type="checkbox" name="{{key}}" data-setting {{#if primary}}data-primary{{/if}} {{#if value}}checked{{/if}}>
+      {{else if isSelect}}<select name="{{key}}" data-setting>{{#each choices}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select>
+      {{else}}<input type="number" name="{{key}}" data-setting value="{{value}}" min="{{range.min}}" max="{{range.max}}" step="{{range.step}}" required>{{/if}}
+    </label>
+    {{/each}}
+  </section>
+  {{/each}}
+  <footer><button type="submit"><i class="fa-solid fa-floppy-disk"></i> {{save}}</button></footer>
+</form>

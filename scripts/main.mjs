@@ -1,7 +1,9 @@
 import {LANGUAGES,translate} from "./i18n.mjs";
 import {CATEGORY_LABELS,categoryLabel,categoryFor,flavorText} from "./descriptions.mjs";
 import {stageEffects} from "./stages.mjs";
-import {ENVIRONMENTS,calculateRest,planConsumption,mergeItemUpdates,PROVISIONS,INTOX_CAP,intoxAfter,catalogData,CANTEEN_ID,CANTEEN_CAP,canFillCanteen,stageIndex,stageName,INTOX_RECOVERY} from "./model.mjs";
+import {RULE_GUIDES,guideHTML} from "./guides.mjs";
+import {SETTINGS_GROUPS,settingText,settingHint} from "./settings.mjs";
+import {ENVIRONMENTS,calculateRest,planConsumption,mergeItemUpdates,PROVISIONS,INTOX_CAP,intoxAfter,catalogData,CANTEEN_ID,CANTEEN_CAP,canFillCanteen,stageIndex,stageName,INTOX_RECOVERY,nutritionOutcome,restRuleState} from "./model.mjs";
 const ID="arkhron-survival",MARK="arkhronSurvivalRest",plans=new Map(),busy=new Set();
 const {ApplicationV2,HandlebarsApplicationMixin}=foundry.applications.api;
 const Base=HandlebarsApplicationMixin(ApplicationV2);
@@ -59,7 +61,7 @@ function syncIntox(actor){
   const job=previous.catch(()=>{}).then(async()=>{
     if(!valid(actor))return;
     const s=stats(actor);
-    const desired=stageEffects(s.stress,s.intoxication,{stressEnabled:get("stressEnabled")&&get("stressEffects"),intoxEnabled:get("intoxEffects")});
+    const desired=stageEffects(s.stress,s.intoxication,{stressEnabled:get("stressEnabled")&&get("stressEffects"),intoxEnabled:get("intoxEnabled")&&get("intoxEffects")});
     const managed=actor.effects.filter(e=>e.getFlag(ID,"stage")||e.getFlag(ID,"intoxication")===true);
     const wanted=new Map(desired.map(e=>[e.id,e]));
     const remove=[],update=[];
@@ -118,21 +120,57 @@ async function refreshCatalog(){
   for(const actor of actors.values()){
     const items=actor.items.map(i=>catalogUpdate(i)).filter(Boolean);if(items.length)await actor.updateEmbeddedDocuments("Item",items);
     await syncIntox(actor);
+    if(!get("nutritionEnabled")&&valid(actor))await syncFoodBonus(actor,null);
+  }
+}
+async function createRulesCompendium(){
+  if(!game.user.isGM||game.users.activeGM?.id!==game.user.id)return;
+  const name="arkhron-survival-rules";
+  let pack=game.packs.get("world."+name);
+  if(!pack){pack=await foundry.documents.collections.CompendiumCollection.createCompendium({name,label:"Arkhron — Survival & Rest | Rules",type:"JournalEntry",package:"world"});if(pack.locked)await pack.configure({locked:false});}
+  if(pack.locked)return;
+  const docs=await pack.getDocuments();
+  const missing=Object.entries(RULE_GUIDES).filter(([lang])=>!docs.some(d=>d.getFlag(ID,"guideLanguage")===lang));
+  if(missing.length)await pack.documentClass.createDocuments(missing.map(([lang,guide])=>({name:guide.title+" ["+lang+"]",flags:{[ID]:{guideLanguage:lang}},pages:[{name:guide.title,type:"text",text:{content:guideHTML(lang),format:1}}]})),{pack:pack.collection});
+}
+class SurvivalSettings extends Base{
+  static DEFAULT_OPTIONS={id:"arkhron-survival-settings",classes:["as-app"],window:{title:"Arkhron — Survival & Rest",resizable:true},position:{width:650,height:740}};
+  static PARTS={main:{template:"modules/"+ID+"/templates/settings.hbs"}};
+  async _prepareContext(){
+    const lang=get("language");
+    return {groups:SETTINGS_GROUPS.map(g=>({...g,label:g.id==="stressEnabled"?tr("Estresse"):settingText(g.id,lang),fields:g.keys.map(key=>{
+      const spec=game.settings.settings.get(ID+"."+key),value=get(key),isBoolean=spec.type===Boolean;
+      return {key,label:["nutritionEnabled","nutritionExhaustion","intoxEnabled","stressEnabled"].includes(key)?key==="stressEnabled"?tr("Estresse"):settingText(key,lang):spec.name,hint:settingHint(key,lang),value,isBoolean,isSelect:!!spec.choices,primary:key===g.id,range:spec.range,choices:spec.choices?Object.entries(spec.choices).map(([id,label])=>({id,label,selected:id===value})):[]};
+    })})),save:settingText("save",lang),title:settingText("settings",lang)};
+  }
+  _onRender(context,optionsArg){
+    super._onRender(context,optionsArg);
+    const form=this.element.querySelector("form");
+    const update=()=>{for(const group of form.querySelectorAll("[data-rule]")){const toggle=group.querySelector("[data-primary]");if(!toggle)continue;group.classList.toggle("as-rule-off",!toggle.checked);for(const el of group.querySelectorAll("input:not([data-primary]),select"))el.disabled=!toggle.checked;}};
+    form.addEventListener("change",update);update();
+    form.addEventListener("submit",async e=>{
+      e.preventDefault();if(!game.user.isGM)return;
+      const save=form.querySelector("[type=submit]");save.disabled=true;
+      try{for(const field of form.querySelectorAll("[data-setting]")){if(field.disabled)continue;const spec=game.settings.settings.get(ID+"."+field.name);const value=spec.type===Boolean?field.checked:spec.type===Number?Math.min(spec.range.max,Math.max(spec.range.min,Number(field.value))):field.value;if(value!==get(field.name))await game.settings.set(ID,field.name,value);}
+        await refreshCatalog();ui.notifications.info(settingText("saved",get("language")));await this.close();
+      }catch(err){console.error(ID,err);ui.notifications.error(settingText("failed",get("language")));}finally{save.disabled=false;}
+    });
   }
 }
 const selected=()=>canvas.tokens?.controlled?.map(t=>t.actor).find(valid)??(valid(game.user.character)?game.user.character:null)??game.actors.find(valid);
 const environmentLabels={safe:"Seguro",exposed:"Exposto",hostile:"Hostil"};
 let panel;
 function options(actor,form,type){
-  const current=stats(actor),gm=game.user.isGM,needs=type==="long"||get("shortSupplies");
+  const current=stats(actor),gm=game.user.isGM,{needs,track,alcohol}=restRuleState(type,Object.fromEntries(["nutritionEnabled","stressEnabled","intoxEnabled","shortSupplies","stressShort"].map(k=>[k,get(k)])));
   const foodExempt=gm?form.elements.foodExempt.checked:current.foodExempt;
   const waterExempt=gm?form.elements.waterExempt.checked:current.waterExempt;
-  const food=needs&&!foodExempt?form.elements.food.value:"supplied",water=needs&&!waterExempt?form.elements.water.value:"supplied";
+  const food=needs&&!foodExempt?form.elements.food.value:"supplied";
+  const drink=inventory(actor).find(i=>i.id===form.elements.water.value);
+  const water=needs&&!waterExempt?form.elements.water.value:alcohol&&drink?.kind==="alcohol"?drink.id:"supplied";
   const env=gm&&Object.hasOwn(ENVIRONMENTS,form.elements.environment.value)?form.elements.environment.value:get("environment");
-  const track=needs&&get("stressEnabled");
   const b=benefits(actor,food,water),recovery=get(type==="long"?"intoxLongRecovery":"intoxShortRecovery");
-  const outcome=calculateRest({stress:current.stress,food:food!=="none",water:water!=="none",foodExempt,waterExempt,environment:needs?env:"safe",track,relief:get("relief"),bonusRelief:b.bonusRelief,stressCap:get("stressCap"),threshold:get("exhaustionThreshold")});
-  return {food,water,foodExempt,waterExempt,env,outcome,needs,track,recovery,intoxication:intoxAfter(current.intoxication,b.added,recovery)};
+  const outcome=calculateRest({stress:current.stress,food:food!=="none",water:water!=="none",foodExempt,waterExempt,environment:track?env:"safe",track,relief:get("relief"),bonusRelief:b.bonusRelief,stressCap:get("stressCap"),threshold:get("exhaustionThreshold")});
+  return {food,water,foodExempt,waterExempt,env,outcome,needs,track,alcohol,type,recovery,intoxication:alcohol?intoxAfter(current.intoxication,b.added,recovery):current.intoxication};
 }
 class SurvivalPanel extends Base{
   static DEFAULT_OPTIONS={id:"arkhron-survival-panel",window:{title:"Arkhron — Survival & Rest",resizable:true},position:{width:600,height:670},classes:["as-app"]};
@@ -143,7 +181,7 @@ class SurvivalPanel extends Base{
     const actor=this.actor,s=stats(actor),otherActors=game.actors.filter(valid);
     if(!otherActors.some(a=>a.uuid===actor.uuid))otherActors.unshift(actor);
     const items=inventory(actor).map(i=>({...i,skillLabel:i.skill?game.i18n.localize(CONFIG.DND5E.skills[i.skill]?.label??i.skill):""}));
-    return {actor,actors:otherActors.map(a=>({uuid:a.uuid,name:a.name,selected:a.uuid===actor.uuid})),hp:actor.system.attributes.hp,exhaustion:actor.system.attributes.exhaustion??0,stress:s.stress,intoxication:s.intoxication,intoxCap:INTOX_CAP,cap:get("stressCap"),short:this.restType==="short",gm:game.user.isGM,foodExempt:s.foodExempt,waterExempt:s.waterExempt,foods:items.filter(i=>i.kind==="food"),drinks:items.filter(i=>i.kind!=="food"),environments:Object.keys(ENVIRONMENTS).map(id=>({id,label:tr(environmentLabels[id]),selected:get("environment")===id})),shortSupplies:get("shortSupplies"),stressEnabled:get("stressEnabled")};
+    return {actor,actors:otherActors.map(a=>({uuid:a.uuid,name:a.name,selected:a.uuid===actor.uuid})),hp:actor.system.attributes.hp,exhaustion:actor.system.attributes.exhaustion??0,stress:s.stress,intoxication:s.intoxication,intoxCap:INTOX_CAP,cap:get("stressCap"),short:this.restType==="short",gm:game.user.isGM,foodExempt:s.foodExempt,waterExempt:s.waterExempt,foods:items.filter(i=>i.kind==="food"),drinks:items.filter(i=>get("nutritionEnabled")?i.kind!=="food":i.kind==="alcohol"),environments:Object.keys(ENVIRONMENTS).map(id=>({id,label:tr(environmentLabels[id]),selected:get("environment")===id})),shortSupplies:get("shortSupplies"),stressEnabled:get("stressEnabled"),intoxEnabled:get("intoxEnabled"),nutritionEnabled:get("nutritionEnabled"),missedFood:Number(actor.getFlag(ID,"missedFoodDays")??0),lastNutrition:actor.getFlag(ID,"lastNutrition")};
   }
   _onRender(context,optionsArg){
     super._onRender(context,optionsArg);
@@ -151,11 +189,15 @@ class SurvivalPanel extends Base{
     const update=()=>{
       const type=form.elements.restType.value,p=options(actor,form,type);
       form.querySelector("[data-summary]").textContent=p.track?tr("Estresse previsto")+": "+p.outcome.before+" → "+p.outcome.after:tr("Estresse não será alterado.");
+      form.querySelector("[data-summary]").hidden=!get("stressEnabled");
       form.querySelector("[data-intox]").textContent=tr("Embriaguez")+": "+stats(actor).intoxication+" → "+p.intoxication;
-      form.querySelector("[data-supplies]").hidden=!p.needs;
+      form.querySelector("[data-intox]").hidden=!p.alcohol;
+      form.querySelector("[data-supplies]").hidden=!p.needs&&!p.alcohol;
+      form.querySelector("[data-choice=food]").closest(".as-provision-row").hidden=!p.needs;
+      form.querySelector("[data-exempt]").hidden=!p.needs;
       form.elements.food.disabled=p.foodExempt||!p.needs;
-      form.elements.water.disabled=p.waterExempt||!p.needs;
-      for(const row of form.querySelectorAll("[data-choice]"))for(const button of row.querySelectorAll("button")){const select=form.elements[row.dataset.choice];button.disabled=select.disabled;button.classList.toggle("selected",button.dataset.value===select.value);}
+      form.elements.water.disabled=!p.alcohol&&(p.waterExempt||!p.needs);
+      for(const row of form.querySelectorAll("[data-choice]"))for(const button of row.querySelectorAll("button")){const select=form.elements[row.dataset.choice];const alcoholOnly=row.dataset.choice==="water"&&(!p.needs||p.waterExempt);const drink=inventory(actor).find(i=>i.id===button.dataset.value);button.hidden=!!(alcoholOnly&&drink&&drink.kind!=="alcohol");button.disabled=select.disabled;button.classList.toggle("selected",button.dataset.value===select.value);}
       form.querySelector("[data-risk]").textContent=tr(environmentLabels[p.env])+" · +"+p.outcome.risk;
     };
     for(const row of form.querySelectorAll("[data-choice]"))row.addEventListener("click",e=>{const button=e.target.closest("button[data-value]");if(!button||button.disabled)return;form.elements[row.dataset.choice].value=button.dataset.value;update();});
@@ -187,7 +229,7 @@ function openRest(actor=selected(),type="long",config={}){
   panel?.close();panel=new SurvivalPanel(actor,type,config);panel.render({force:true});
 }
 function intercept(type,actor,config){
-  if(!get("intercept")||!valid(actor)||config?.[MARK]||config?.request||config?.dialog===false||busy.has(actor.uuid))return;
+  if(!get("intercept")||(!get("nutritionEnabled")&&!get("stressEnabled")&&!get("intoxEnabled"))||!valid(actor)||config?.[MARK]||config?.request||config?.dialog===false||busy.has(actor.uuid))return;
   openRest(actor,type,config);return false;
 }
 function applyPlan(actor,result,config){
@@ -199,16 +241,18 @@ function applyPlan(actor,result,config){
   if(!updates){ui.notifications.warn(tr("Conflito de atualização de provisões."));return false;}
   // Recalculate from the latest persisted stress immediately before the native commit.
   const b=benefits(actor,p.food,p.water);
-  p.foodBonus=inventory(actor).find(i=>i.id===p.food&&i.skill);
-  const s=calculateRest({stress:current.stress,food:p.food!=="none",water:p.water!=="none",foodExempt:p.foodExempt,waterExempt:p.waterExempt,environment:p.needs?p.env:"safe",track:p.track,relief:get("relief"),bonusRelief:b.bonusRelief,stressCap:get("stressCap"),threshold:get("exhaustionThreshold")});
+  p.foodBonus=p.needs?inventory(actor).find(i=>i.id===p.food&&i.skill):null;
+  const s=calculateRest({stress:current.stress,food:p.food!=="none",water:p.water!=="none",foodExempt:p.foodExempt,waterExempt:p.waterExempt,environment:p.track?p.env:"safe",track:p.track,relief:get("relief"),bonusRelief:b.bonusRelief,stressCap:get("stressCap"),threshold:get("exhaustionThreshold")});
   result.updateItems=updates;result.updateData??={};
-  result.updateData["flags."+ID+".stress"]=s.after;
-  result.updateData["flags."+ID+".intoxication"]=intoxAfter(current.intoxication,b.added,p.recovery);
-  if(game.user.isGM){result.updateData["flags."+ID+".foodExempt"]=p.foodExempt;result.updateData["flags."+ID+".waterExempt"]=p.waterExempt;}
-  if(s.exhaustionGain){
+  if(p.track)result.updateData["flags."+ID+".stress"]=s.after;
+  if(p.alcohol)result.updateData["flags."+ID+".intoxication"]=intoxAfter(current.intoxication,b.added,p.recovery);
+  if(game.user.isGM&&p.needs){result.updateData["flags."+ID+".foodExempt"]=p.foodExempt;result.updateData["flags."+ID+".waterExempt"]=p.waterExempt;}
+  const nutrition=nutritionOutcome(actor.getFlag(ID,"missedFoodDays"),p.food!=="none"||p.foodExempt,p.water!=="none"||p.waterExempt,{daily:p.needs&&p.type==="long",automatic:get("nutritionExhaustion")});
+  if(p.needs&&p.type==="long"){result.updateData["flags."+ID+".missedFoodDays"]=nutrition.missed;result.updateData["flags."+ID+".lastNutrition"]={food:nutrition.food,water:nutrition.water};}
+  if(s.exhaustionGain||nutrition.gain||nutrition.blocksRecovery){
     const path="system.attributes.exhaustion";
     const native=Number(result.updateData[path]??foundry.utils.getProperty(result.updateData,path)??actor.system.attributes.exhaustion??0);
-    result.updateData[path]=Math.max(0,Math.min(6,native+s.exhaustionGain));
+    result.updateData[path]=Math.max(0,Math.min(6,(nutrition.blocksRecovery?Math.max(native,Number(actor.system.attributes.exhaustion??0)):native)+s.exhaustionGain+nutrition.gain));
   }
 }
 function renderMeters(app,html){
@@ -220,6 +264,7 @@ function renderMeters(app,html){
   root.querySelector(".as-sheet-meters")?.remove();
   const s=stats(actor),rows=[];
   for(const [key,label,value,max,color] of [["stress","Estresse",s.stress,get("stressCap"),"stress"],["intoxication","Embriaguez",s.intoxication,INTOX_CAP,"intox"]]){
+    if(!get(key==="stress"?"stressEnabled":"intoxEnabled"))continue;
     const row=document.createElement("div");row.className="meter-group as-sheet-meter "+color;row.dataset.stage=stageIndex(key,value);
     const title=document.createElement("div");title.className="label roboto-condensed-upper";const labelText=document.createElement("span");labelText.textContent=tr(label);title.append(labelText);const stage=document.createElement("span");stage.className="as-stage-name";stage.textContent=tr(stageName(key,value));title.append(stage);
     const bar=document.createElement("div");bar.className="meter as-meter-track";
@@ -235,12 +280,17 @@ Hooks.once("init",()=>{
   if(game.system.id!=="dnd5e")return;
   game.settings.register(ID,"language",{name:"Survival & Rest — Language / Idioma / Язык",hint:"Português • English • Español • Русский • Deutsch • Français • Italiano",scope:"client",config:true,type:String,choices:LANGUAGES,default:"pt-BR",requiresReload:true});
   Handlebars.registerHelper("asT",tr);
-  const setting=(key,label,type,value,extra={})=>game.settings.register(ID,key,{name:tr(label),scope:"world",config:true,type,default:value,...extra});
+  const setting=(key,label,type,value,extra={})=>game.settings.register(ID,key,{name:tr(label),scope:"world",config:false,type,default:value,...extra});
+  game.settings.registerMenu(ID,"survivalSettings",{name:settingText("settings",get("language")),label:settingText("settings",get("language")),icon:"fa-solid fa-sliders",type:SurvivalSettings,restricted:true});
   setting("intercept","Abrir painel antes do descanso",Boolean,true);
+  setting("nutritionEnabled","Alimentação e bebida",Boolean,true);
+  setting("nutritionExhaustion","Exaustão por privação",Boolean,false);
   setting("shortSupplies","Consumir provisões no descanso curto",Boolean,false);
   setting("stressEnabled","Habilitar estresse (regra opcional)",Boolean,true);
-  setting("stressEffects","Aplicar efeitos de estresse",Boolean,true,{requiresReload:true});
-  setting("intoxEffects","Aplicar efeitos de embriaguez",Boolean,true,{requiresReload:true});
+  setting("stressShort","Estresse no descanso curto",Boolean,false);
+  setting("intoxEnabled","Embriaguez",Boolean,true);
+  setting("stressEffects","Aplicar efeitos de estresse",Boolean,true);
+  setting("intoxEffects","Aplicar efeitos de embriaguez",Boolean,true);
   setting("intoxShortRecovery","Embriaguez recuperada no descanso curto",Number,INTOX_RECOVERY.short,{range:{min:0,max:20,step:1}});
   setting("intoxLongRecovery","Embriaguez recuperada no descanso longo",Number,INTOX_RECOVERY.long,{range:{min:0,max:20,step:1}});
   setting("stressCap","Limite de estresse",Number,12,{range:{min:1,max:30,step:1}});
@@ -261,4 +311,4 @@ Hooks.once("init",()=>{
   Hooks.on("renderApplicationV2",renderMeters);
   Hooks.on("renderActorSheet",renderMeters);
 });
-Hooks.once("ready",()=>{if(game.system.id==="dnd5e"){game.modules.get(ID).api={openRest:()=>openRest()};refreshCatalog().catch(e=>console.error(ID,e));}});
+Hooks.once("ready",()=>{if(game.system.id==="dnd5e"){game.modules.get(ID).api={openRest:()=>openRest()};refreshCatalog().catch(e=>console.error(ID,e));createRulesCompendium().catch(e=>console.error(ID,e));}});

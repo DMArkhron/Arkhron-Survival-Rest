@@ -1,0 +1,38 @@
+import {LANGUAGES} from "./i18n.mjs";
+const keys=[
+ ["general","Geral","General","General","Общие","Allgemein","Général","Generale"],
+ ["nutritionEnabled","Alimentação e bebida","Food and drink","Comida y bebida","Еда и напитки","Nahrung und Getränke","Nourriture et boisson","Cibo e bevande"],
+ ["nutritionExhaustion","Exaustão por privação","Deprivation exhaustion","Agotamiento por privación","Истощение от лишений","Erschöpfung durch Mangel","Épuisement par privation","Indebolimento da privazione"],
+ ["intoxEnabled","Embriaguez","Intoxication","Embriaguez","Опьянение","Trunkenheit","Ivresse","Ebbrezza"],
+ ["settings","Configurar sobrevivência","Configure survival","Configurar supervivencia","Настройки выживания","Überleben konfigurieren","Configurer la survie","Configura sopravvivenza"],
+ ["save","Salvar alterações","Save changes","Guardar cambios","Сохранить","Änderungen speichern","Enregistrer","Salva modifiche"],
+ ["saved","Configurações salvas.","Settings saved.","Ajustes guardados.","Настройки сохранены.","Einstellungen gespeichert.","Réglages enregistrés.","Impostazioni salvate."],
+ ["failed","Não foi possível salvar as configurações.","Could not save settings.","No se pudieron guardar los ajustes.","Не удалось сохранить настройки.","Speichern fehlgeschlagen.","Impossible d'enregistrer.","Impossibile salvare."],
+ ["foodDays","Dias consecutivos sem comida","Consecutive days without food","Días consecutivos sin comida","Дни без еды подряд","Tage ohne Nahrung","Jours sans nourriture","Giorni consecutivi senza cibo"]
+];
+const hints={
+ intercept:["Abre o painel de provisões antes do descanso nativo.","Open the survival panel before native rest.","Abre el panel antes del descanso.","Открывает панель перед отдыхом.","Öffnet das Panel vor der Rast.","Ouvre le panneau avant le repos.","Apre il pannello prima del riposo."],
+ nutritionEnabled:["Rastreia e consome comida e bebida do inventário.","Track and consume food and drink from inventory.","Registra y consume comida y bebida.","Учитывает и расходует припасы.","Nahrung und Getränke erfassen und verbrauchen.","Suit et consomme les provisions.","Traccia e consuma le provviste."],
+ shortSupplies:["Permite consumir provisões também no descanso curto.","Allow provisions on short rests too.","Permite provisiones en descansos cortos.","Припасы при коротком отдыхе.","Vorräte auch bei kurzer Rast.","Provisions au repos court.","Provviste anche nel riposo breve."],
+ stressShort:["Permite ganhar ou recuperar estresse em descansos curtos.","Allow stress changes during short rests.","Permite cambios de estrés en descansos cortos.","Изменение стресса при коротком отдыхе.","Stressänderungen bei kurzer Rast.","Variation du stress au repos court.","Variazioni dello stress nel riposo breve."],
+ nutritionExhaustion:["Regra simplificada: no descanso longo, sem bebida +1; a partir do quinto dia sem comida +1. Impede recuperação enquanto persistir privação. Desligue para controle manual.","Simplified: long rest, no drink +1; fifth foodless day onward +1. Blocks recovery during deprivation. Disable for manual control.","Simplificado: sin bebida +1; desde el quinto día sin comida +1. Bloquea recuperación. Desactiva para control manual.","Упрощённо: без питья +1; с пятого дня без еды +1. Блокирует восстановление. Можно отключить.","Vereinfacht: ohne Getränk +1; ab Tag fünf ohne Nahrung +1. Blockiert Erholung. Für manuelle Kontrolle abschalten.","Simplifié : sans boisson +1 ; dès le cinquième jour sans nourriture +1. Bloque la récupération. Désactivez pour gérer manuellement.","Semplificato: senza bevanda +1; dal quinto giorno senza cibo +1. Blocca recupero. Disattiva per controllo manuale."],
+ stressEnabled:["Exibe e atualiza a barra de estresse; independente da alimentação.","Show and update stress independently of nutrition.","Muestra y actualiza estrés independientemente.","Шкала стресса независимо от питания.","Stress unabhängig von Nahrung anzeigen.","Affiche le stress indépendamment de la nutrition.","Mostra stress indipendentemente dal cibo."],
+ stressEffects:["Aplica penalidades automáticas nos limiares 4, 8 e 12.","Apply automatic penalties at 4, 8 and 12.","Penalizaciones automáticas en 4, 8 y 12.","Штрафы на 4, 8 и 12.","Automatische Nachteile bei 4, 8 und 12.","Pénalités à 4, 8 et 12.","Penalità a 4, 8 e 12."],
+ stressCap:["Valor máximo da barra; o colapso começa em 12.","Meter maximum; collapse starts at 12.","Máximo; colapso desde 12.","Максимум; срыв с 12.","Maximum; Zusammenbruch ab 12.","Maximum ; effondrement dès 12.","Massimo; crollo da 12."],
+ relief:["Pontos removidos em ambiente seguro com necessidades satisfeitas.","Points removed in a safe supplied rest.","Puntos retirados en descanso seguro.","Снижение при безопасном отдыхе.","Abbau bei sicherer Rast.","Points retirés au repos sûr.","Punti rimossi in riposo sicuro."],
+ exhaustionThreshold:["Cada novo múltiplo alcançado acrescenta 1 exaustão. Zero desativa.","Each newly crossed multiple adds 1 exhaustion. Zero disables.","Cada nuevo múltiplo suma 1 agotamiento. Cero desactiva.","Каждый новый порог даёт 1 истощение. 0 отключает.","Jede neue Schwelle gibt 1 Erschöpfung. Null deaktiviert.","Chaque nouveau seuil ajoute 1 épuisement. Zéro désactive.","Ogni nuova soglia dà 1 indebolimento. Zero disattiva."],
+ environment:["Seguro +0, exposto +1, hostil +2 pontos de estresse.","Safe +0, exposed +1, hostile +2 stress.","Seguro +0, expuesto +1, hostil +2 estrés.","Безопасно +0, открыто +1, враждебно +2.","Sicher +0, ungeschützt +1, feindlich +2.","Sûr +0, exposé +1, hostile +2.","Sicuro +0, esposto +1, ostile +2."],
+ intoxEnabled:["Exibe a barra, permite álcool e recuperação mesmo sem alimentação.","Show meter and allow alcohol and recovery without nutrition.","Muestra barra y permite alcohol sin alimentación.","Шкала и алкоголь без питания.","Anzeige und Alkohol auch ohne Nahrung.","Barre et alcool même sans nutrition.","Barra e alcol anche senza cibo."],
+ intoxEffects:["Aplica efeitos cumulativos a cada 4 pontos.","Apply cumulative effects every 4 points.","Efectos acumulativos cada 4 puntos.","Накопительные эффекты каждые 4 очка.","Kumulative Effekte alle 4 Punkte.","Effets cumulatifs tous les 4 points.","Effetti cumulativi ogni 4 punti."],
+ intoxShortRecovery:["Pontos retirados antes da bebida escolhida no descanso curto.","Points removed before the selected drink on short rest.","Puntos retirados antes de beber en descanso corto.","Снижение до напитка при коротком отдыхе.","Abbau vor Getränk bei kurzer Rast.","Points retirés avant boisson au repos court.","Punti rimossi prima della bevanda nel riposo breve."],
+ intoxLongRecovery:["Pontos retirados antes da bebida escolhida no descanso longo.","Points removed before the selected drink on long rest.","Puntos retirados antes de beber en descanso largo.","Снижение до напитка при долгом отдыхе.","Abbau vor Getränk bei langer Rast.","Points retirés avant boisson au repos long.","Punti rimossi prima della bevanda nel riposo lungo."]
+};
+const idx=lang=>Math.max(0,Object.keys(LANGUAGES).indexOf(lang));
+export const settingText=(key,lang)=>keys.find(r=>r[0]===key)?.[idx(lang)+1]??key;
+export const settingHint=(key,lang)=>hints[key]?.[idx(lang)]??"";
+export const SETTINGS_GROUPS=[
+ {id:"general",icon:"fa-gear",keys:["intercept"]},
+ {id:"nutritionEnabled",icon:"fa-utensils",keys:["nutritionEnabled","shortSupplies","nutritionExhaustion"]},
+ {id:"stressEnabled",icon:"fa-brain",keys:["stressEnabled","stressShort","stressEffects","stressCap","relief","exhaustionThreshold","environment"]},
+ {id:"intoxEnabled",icon:"fa-wine-glass",keys:["intoxEnabled","intoxEffects","intoxShortRecovery","intoxLongRecovery"]}
+];
