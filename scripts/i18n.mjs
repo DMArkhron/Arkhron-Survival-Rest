@@ -1,5 +1,7 @@
 export const LANGUAGES=Object.freeze({"pt-BR":"Português (Brasil)",en:"English",es:"Español",ru:"Русский",de:"Deutsch",fr:"Français",it:"Italiano"});
 const rows=[
+["Aplicar efeitos de estresse","Apply stress effects","Aplicar efectos de estrés","Применять эффекты стресса","Stresseffekte anwenden","Appliquer les effets du stress","Applica effetti dello stress"],
+["Aplicar efeitos de embriaguez","Apply intoxication effects","Aplicar efectos de embriaguez","Применять эффекты опьянения","Trunkenheitseffekte anwenden","Appliquer les effets d'ivresse","Applica effetti dell'ebbrezza"],
 ["Estável","Stable","Estable","Стабильно","Stabil","Stable","Stabile"],
 ["Tenso","Tense","Tenso","Напряжён","Angespannt","Tendu","Teso"],
 ["Abalado","Shaken","Alterado","Потрясён","Erschüttert","Ébranlé","Scosso"],

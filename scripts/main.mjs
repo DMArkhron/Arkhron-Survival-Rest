@@ -1,5 +1,6 @@
 import {LANGUAGES,translate} from "./i18n.mjs";
 import {CATEGORY_LABELS,categoryLabel,categoryFor,flavorText} from "./descriptions.mjs";
+import {stageEffects} from "./stages.mjs";
 import {ENVIRONMENTS,calculateRest,planConsumption,mergeItemUpdates,PROVISIONS,INTOX_CAP,intoxAfter,catalogData,CANTEEN_ID,CANTEEN_CAP,canFillCanteen,stageMarks,stageName,INTOX_RECOVERY} from "./model.mjs";
 const ID="arkhron-survival",MARK="arkhronSurvivalRest",plans=new Map(),busy=new Set();
 const {ApplicationV2,HandlebarsApplicationMixin}=foundry.applications.api;
@@ -51,10 +52,30 @@ async function syncFoodBonus(actor,food){
   if(old.length)await actor.deleteEmbeddedDocuments("ActiveEffect",old.map(e=>e.id));
   if(food?.skill&&food.bonus&&Object.hasOwn(CONFIG.DND5E.skills,food.skill))await actor.createEmbeddedDocuments("ActiveEffect",[{name:food.name,img:food.img,duration:{seconds:28800},changes:[{key:"system.skills."+food.skill+".bonuses.check",mode:CONST.ACTIVE_EFFECT_MODES.ADD,value:"+"+food.bonus,priority:20}],flags:{[ID]:{foodBonus:true}}}]);
 }
-async function syncIntox(actor){
-  if(!valid(actor))return;
-  const effects=actor.effects.filter(e=>e.getFlag(ID,"intoxication")===true);
-  if(effects.length)await actor.deleteEmbeddedDocuments("ActiveEffect",effects.map(e=>e.id));
+const stageQueues=new Map();
+function syncIntox(actor){
+  if(!valid(actor))return Promise.resolve();
+  const previous=stageQueues.get(actor.uuid)??Promise.resolve();
+  const job=previous.catch(()=>{}).then(async()=>{
+    if(!valid(actor))return;
+    const s=stats(actor);
+    const desired=stageEffects(s.stress,s.intoxication,{stressEnabled:get("stressEnabled")&&get("stressEffects"),intoxEnabled:get("intoxEffects")});
+    const managed=actor.effects.filter(e=>e.getFlag(ID,"stage")||e.getFlag(ID,"intoxication")===true);
+    const wanted=new Map(desired.map(e=>[e.id,e]));
+    const remove=[],update=[];
+    for(const e of managed){
+      const id=e.getFlag(ID,"stage"),d=wanted.get(id);
+      if(!d){remove.push(e.id);continue;}
+      wanted.delete(id);
+      if(e.disabled)update.push({_id:e.id,disabled:false});
+    }
+    if(remove.length)await actor.deleteEmbeddedDocuments("ActiveEffect",remove);
+    if(update.length)await actor.updateEmbeddedDocuments("ActiveEffect",update);
+    if(wanted.size)await actor.createEmbeddedDocuments("ActiveEffect",[...wanted.values()].map(d=>({name:tr(d.name),img:d.kind==="stress"?"icons/svg/terror.svg":"icons/svg/daze.svg",changes:d.changes,statuses:d.statuses,flags:{[ID]:{stage:d.id}}})));
+  });
+  stageQueues.set(actor.uuid,job);
+  job.finally(()=>{if(stageQueues.get(actor.uuid)===job)stageQueues.delete(actor.uuid);}).catch(()=>{});
+  return job;
 }
 function catalogUpdate(item,folders){
   const old=item.getFlag(ID,"provision"),data=catalogData(old?.catalogId);
@@ -203,7 +224,7 @@ function renderMeters(app,html){
     const title=document.createElement("div");title.className="label roboto-condensed-upper";const labelText=document.createElement("span");labelText.textContent=tr(label);title.append(labelText);const stage=document.createElement("span");stage.className="as-stage-name";stage.textContent=tr(stageName(key,value));title.append(stage);
     const bar=document.createElement("div");bar.className="meter as-meter-track";const fill=document.createElement("span");fill.style.width=Math.min(100,Math.max(0,value/max*100))+"%";
     const count=document.createElement("strong");count.textContent=value+" / "+max;bar.append(fill);for(const mark of stageMarks(max)){const divider=document.createElement("i");divider.className="as-stage-divider";divider.style.left=mark/max*100+"%";divider.title=mark+" · "+tr(stageName(key,mark));bar.append(divider);}bar.append(count);row.append(title,bar);
-    if(valid(actor))for(const delta of [-1,1]){const btn=document.createElement("button");btn.type="button";btn.textContent=delta<0?"−":"+";btn.title=tr(label);btn.addEventListener("click",async e=>{e.preventDefault();e.stopPropagation();if(!valid(actor))return;const next=Math.min(max,Math.max(0,stats(actor)[key]+delta));await actor.setFlag(ID,key,next);if(key==="intoxication")await syncIntox(actor);renderMeters(app,root);});bar.append(btn);}
+    if(valid(actor))for(const delta of [-1,1]){const btn=document.createElement("button");btn.type="button";btn.textContent=delta<0?"−":"+";btn.title=tr(label);btn.addEventListener("click",async e=>{e.preventDefault();e.stopPropagation();if(!valid(actor))return;const next=Math.min(max,Math.max(0,stats(actor)[key]+delta));await actor.setFlag(ID,key,next);await syncIntox(actor);renderMeters(app,root);});bar.append(btn);}
     rows.push(row);
   }
   group.after(...rows);
@@ -216,6 +237,8 @@ Hooks.once("init",()=>{
   setting("intercept","Abrir painel antes do descanso",Boolean,true);
   setting("shortSupplies","Consumir provisões no descanso curto",Boolean,false);
   setting("stressEnabled","Habilitar estresse (regra opcional)",Boolean,true);
+  setting("stressEffects","Aplicar efeitos de estresse",Boolean,true,{requiresReload:true});
+  setting("intoxEffects","Aplicar efeitos de embriaguez",Boolean,true,{requiresReload:true});
   setting("intoxShortRecovery","Embriaguez recuperada no descanso curto",Number,INTOX_RECOVERY.short,{range:{min:0,max:20,step:1}});
   setting("intoxLongRecovery","Embriaguez recuperada no descanso longo",Number,INTOX_RECOVERY.long,{range:{min:0,max:20,step:1}});
   setting("stressCap","Limite de estresse",Number,12,{range:{min:1,max:30,step:1}});
@@ -225,6 +248,11 @@ Hooks.once("init",()=>{
   Hooks.on("dnd5e.preShortRest",(a,c)=>intercept("short",a,c));
   Hooks.on("dnd5e.preLongRest",(a,c)=>intercept("long",a,c));
   Hooks.on("dnd5e.preRestCompleted",applyPlan);
+  Hooks.on("updateActor",(actor,changes,_options,userId)=>{
+    if(userId!==game.user.id||!valid(actor))return;
+    const expanded=foundry.utils.expandObject(changes),flags=expanded.flags?.[ID];
+    if(flags&&(Object.hasOwn(flags,"stress")||Object.hasOwn(flags,"intoxication")))syncIntox(actor).catch(e=>console.error(ID,e));
+  });
   Hooks.on("dnd5e.restCompleted",(a,result,c)=>{const p=plans.get(c?.[MARK]);if(p&&p.actorUuid===a.uuid){p.completed=true;syncIntox(a).catch(e=>console.error(ID,e));syncFoodBonus(a,p.foodBonus).catch(e=>console.error(ID,e));}});
   Hooks.on("preCreateItem",(item,data)=>validateCanteen(item,data));
   Hooks.on("preUpdateItem",(item,changed)=>validateCanteen(item,changed));
