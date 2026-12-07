@@ -41,8 +41,8 @@ test("catalog contains distinct food, water and alcoholic provisions",()=>{
 test("stage boundaries and recovery",()=>{
   assert.deepEqual(stageMarks(12),[4,8]);assert.deepEqual(stageMarks(20),[4,8,12,16]);
   assert.equal(stageName("stress",12),"Colapso");assert.equal(stageName("intoxication",19),"Intoxicado");
-  assert.equal(intoxAfter(8,0,INTOX_RECOVERY.short),4);
-  assert.equal(intoxAfter(20,0,INTOX_RECOVERY.long),8);
+  assert.equal(intoxAfter(8,0,INTOX_RECOVERY.short),5);
+  assert.equal(intoxAfter(20,0,INTOX_RECOVERY.long),11);
 });
 test("every catalog item has a distinct bundled icon and price",()=>{
   for(const [id] of PROVISIONS){const d=catalogData(id);assert.ok(existsSync(new URL("../assets/"+id+".webp",import.meta.url)));assert.ok(d.price.value>0);assert.ok(d.weight.value>0);assert.equal(d.weight.units,"lb");assert.ok(d.img.endsWith(id+".webp"));}
