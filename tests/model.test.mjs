@@ -23,7 +23,7 @@ test("native item updates merge without overwriting conflicting quantities",()=>
  assert.deepEqual(mergeItemUpdates([{_id:"a","system.uses.spent":0}],[{_id:"a","system.quantity":2}]),[{_id:"a","system.uses.spent":0,"system.quantity":2}]);
  assert.equal(mergeItemUpdates([{_id:"a",system:{quantity:3}}],[{_id:"a","system.quantity":2}]),null);
 });
-import {INTOX_CAP,intoxAfter,PROVISIONS,catalogData,CANTEEN_CAP,canFillCanteen,stageMarks,stageName,INTOX_RECOVERY} from "../scripts/model.mjs";
+import {INTOX_CAP,intoxAfter,PROVISIONS,catalogData,CANTEEN_CAP,canFillCanteen,stageMarks,stageName,stageIndex,INTOX_RECOVERY} from "../scripts/model.mjs";
 import {existsSync} from "node:fs";
 test("intoxication recovers before drinking and is capped",()=>{
   assert.equal(intoxAfter(3,2,2),3);
@@ -39,6 +39,8 @@ test("catalog contains distinct food, water and alcoholic provisions",()=>{
   assert.equal(calculateRest({stress:5,food:true,water:true,bonusRelief:2}).after,2);
 });
 test("stage boundaries and recovery",()=>{
+  assert.deepEqual([0,3,4,7,8,11,12,16,20].map(n=>stageIndex("stress",n)),[0,0,1,1,2,2,3,3,3]);
+  assert.deepEqual([0,4,8,12,16,20].map(n=>stageIndex("intoxication",n)),[0,1,2,3,4,5]);
   assert.deepEqual(stageMarks(12),[4,8]);assert.deepEqual(stageMarks(20),[4,8,12,16]);
   assert.equal(stageName("stress",12),"Colapso");assert.equal(stageName("intoxication",19),"Intoxicado");
   assert.equal(intoxAfter(8,0,INTOX_RECOVERY.short),5);

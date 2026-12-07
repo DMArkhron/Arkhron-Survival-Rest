@@ -1,4 +1,4 @@
-# Arkhron [D&D5e] — Survival & Rest v0.6.0
+# Arkhron [D&D5e] — Survival & Rest v0.6.1
 
 Módulo independente para Foundry V14 / D&D5e 5.3.0. Inspirado no conceito de administração de provisões no descanso; implementação original. Requer Arkhron Hub 0.7.0 ou posterior.
 
@@ -8,7 +8,7 @@ Módulo independente para Foundry V14 / D&D5e 5.3.0. Inspirado no conceito de ad
 - Catálogo de 29 provisões e um cantil reutilizável, com 30 ícones originais pintados digitalmente em WebP, preço, peso e descrições narrativas em sete idiomas; criado automaticamente quando o mestre entra no mundo. A pasta `Arkhron — Provisions` contém seis subpastas: alimentos básicos, refeições, alimentos exóticos, bebidas não alcoólicas, bebidas alcoólicas e recipientes. As descrições já existentes são preservadas ao adicionar o texto narrativo. Apenas itens marcados pelo módulo aparecem nas opções.
 - Cards de provisões com quantidade e efeitos; consumo ao concluir o descanso.
 - Barras de estresse e embriaguez sob os dados de vida na ficha nativa, com ajuste manual pelos usuários que controlam o personagem.
-- Embriaguez (0–20): cerveja +1/−1 estresse, vinho +2/−2, destilado +3/−3, vinho nobre +4/−4, destilado envelhecido +5/−5. Descanso curto −3 e longo −9 (configuráveis) antes da bebida selecionada. As duas barras exibem divisões a cada 4 pontos e o nome do estágio atual. Active Effects automáticos ao alterar as barras ou finalizar o descanso, não cumulativos para estresse e cumulativos para embriaguez. Os dois conjuntos de efeitos podem ser desabilitados nas configurações.
+- Embriaguez (0–20): cerveja +1/−1 estresse, vinho +2/−2, destilado +3/−3, vinho nobre +4/−4, destilado envelhecido +5/−5. Descanso curto −3 e longo −9 (configuráveis) antes da bebida selecionada. As barras contínuas mudam de cor a cada estágio e destacam o estado atual. Active Effects automáticos ao alterar as barras ou finalizar o descanso, não cumulativos para estresse e cumulativos para embriaguez. Os dois conjuntos de efeitos podem ser desabilitados nas configurações.
 - Isenções de alimentação e hidratação editáveis pelo mestre.
 - Ambiente seguro, exposto ou hostil, configurável pelo mestre.
 - Estresse como regra homebrew opcional: +1 por falta de comida/água, +1 exposto ou +2 hostil; recuperação de 1 com provisões em ambiente seguro. Limite e recuperação configuráveis.

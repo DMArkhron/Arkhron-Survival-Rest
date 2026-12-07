@@ -3,7 +3,8 @@ const integer=(v,defaultValue=0)=>Number.isFinite(Number(v))?Math.trunc(Number(v
 const cap=(v,min,max)=>Math.min(max,Math.max(min,v));
 export const INTOX_CAP=20;
 export const STAGES={stress:["Estável","Tenso","Abalado","Colapso"],intoxication:["Sóbrio","Eufórico","Alcoolizado","Embriagado","Intoxicado","Coma alcoólico"]};
-export function stageName(kind,value){const stages=STAGES[kind];return stages[Math.min(stages.length-1,Math.max(0,Math.floor(integer(value)/4)))];}
+export function stageIndex(kind,value){return Math.min(STAGES[kind].length-1,Math.max(0,Math.floor(integer(value)/4)));}
+export function stageName(kind,value){return STAGES[kind][stageIndex(kind,value)];}
 export function stageMarks(max){return Array.from({length:Math.max(0,Math.ceil(max/4)-1)},(_,i)=>(i+1)*4);}
 export const INTOX_RECOVERY={short:3,long:9};
 export const PROVISIONS=[

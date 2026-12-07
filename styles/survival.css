@@ -12,5 +12,23 @@
 .as-cards button .as-skill{color:#8ed9ac}
 .as-cards button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:78px;max-width:112px;min-height:84px;padding:7px;background:#24272f;border:1px solid #ffffff25;border-radius:7px;color:#eee;font-size:11px;line-height:1.2;white-space:normal}
 .as-cards button.selected{border-color:#e2c487;background:#4a4333;box-shadow:inset 0 0 0 1px #e2c487}.as-cards button img{height:32px;width:32px;object-fit:contain;border:0}.as-cards button i{font-size:20px;color:#e0bd81}.as-cards button small{font-size:10px}.as-cards button .as-alcohol{color:#d2a0fa}.as-actions{display:flex;gap:6px;flex-wrap:wrap}.as-actions button{flex:1;font-size:12px}
-.as-sheet-meter .as-meter-track{box-sizing:border-box;max-width:100%;min-width:0;position:relative;display:flex;align-items:center;justify-content:flex-end;gap:2px;overflow:hidden;background:#17191d;color:#fff}.as-meter-track>span{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#7c481d,#c68e35);pointer-events:none}.as-sheet-meter.intox .as-meter-track>span{background:linear-gradient(90deg,#513a75,#9671bb)}.as-meter-track strong{position:absolute;left:5px;z-index:1;font-size:12px;font-weight:bold;font-variant-numeric:tabular-nums}.as-meter-track button{position:relative;z-index:1;margin:0;padding:0;width:20px;height:19px;min-height:0;min-width:0;line-height:1;font-size:13px;color:#fff;background:#2228;border:0;border-radius:2px}
-.as-sheet-meter .as-stage-divider{position:absolute;top:0;bottom:0;width:2px;background:#f0e6d9aa;box-shadow:1px 0 1px #111;z-index:1;pointer-events:none}.as-sheet-meter .as-meter-track strong,.as-sheet-meter .as-meter-track button{z-index:2}.as-sheet-meter .as-stage-name{margin-left:auto;font-size:9px;opacity:.8;white-space:nowrap}
+.as-sheet-meter{--as-low:#275849;--as-high:#468f6e;--as-text:#9bdbb5}
+.as-sheet-meter.stress[data-stage="1"]{--as-low:#8a601b;--as-high:#dba63b;--as-text:#f0c775}
+.as-sheet-meter.stress[data-stage="2"]{--as-low:#963e20;--as-high:#df7b36;--as-text:#ffac7e}
+.as-sheet-meter.stress[data-stage="3"]{--as-low:#702032;--as-high:#c9484d;--as-text:#ff9ba0}
+.as-sheet-meter.intox[data-stage="0"]{--as-low:#354855;--as-high:#67889c;--as-text:#a9c7d7}
+.as-sheet-meter.intox[data-stage="1"]{--as-low:#4f3a80;--as-high:#8a73c8;--as-text:#cbb5ff}
+.as-sheet-meter.intox[data-stage="2"]{--as-low:#673b83;--as-high:#b065cc;--as-text:#e6b4f5}
+.as-sheet-meter.intox[data-stage="3"]{--as-low:#98471d;--as-high:#d9913b;--as-text:#ffd092}
+.as-sheet-meter.intox[data-stage="4"]{--as-low:#832b33;--as-high:#d54c53;--as-text:#ffaaa8}
+.as-sheet-meter.intox[data-stage="5"]{--as-low:#461a40;--as-high:#862846;--as-text:#f0a1c3}
+.as-sheet-meter .label{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.as-sheet-meter .as-stage-name{margin-left:auto;color:var(--as-text);font-size:9px;font-weight:700;white-space:nowrap;padding:1px 4px;border-radius:3px;background:color-mix(in srgb,var(--as-high) 18%,transparent)}
+.as-sheet-meter .as-meter-track{box-sizing:border-box;max-width:100%;min-width:0;position:relative;display:flex;align-items:stretch;gap:0;overflow:hidden;background:#17191d;color:#fff}
+.as-meter-value{position:relative;flex:1;min-width:0;display:flex;align-items:center;overflow:hidden;background:linear-gradient(180deg,#22262b,#16191e)}
+.as-meter-fill{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,var(--as-low),var(--as-high));pointer-events:none;box-shadow:inset 0 1px #ffffff20;transition:width .18s ease,background .18s ease}
+.as-meter-value strong{position:relative;z-index:1;padding-left:6px;font-size:12px;font-weight:bold;font-variant-numeric:tabular-nums;text-shadow:0 1px 3px #000}
+.as-meter-controls{display:flex;align-items:center;gap:1px;padding:0 2px;background:#17191e;border-left:1px solid #ffffff20;flex:none}
+.as-meter-controls button{margin:0;padding:0;width:18px;height:17px;min-height:0;min-width:0;line-height:1;font-size:13px;color:#fff;background:transparent;border:0;border-radius:2px;box-shadow:none}
+.as-meter-controls button:hover{background:#ffffff20;color:var(--as-text)}
+@media(prefers-reduced-motion:reduce){.as-meter-fill{transition:none}}

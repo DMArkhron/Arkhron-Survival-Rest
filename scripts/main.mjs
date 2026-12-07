@@ -1,7 +1,7 @@
 import {LANGUAGES,translate} from "./i18n.mjs";
 import {CATEGORY_LABELS,categoryLabel,categoryFor,flavorText} from "./descriptions.mjs";
 import {stageEffects} from "./stages.mjs";
-import {ENVIRONMENTS,calculateRest,planConsumption,mergeItemUpdates,PROVISIONS,INTOX_CAP,intoxAfter,catalogData,CANTEEN_ID,CANTEEN_CAP,canFillCanteen,stageMarks,stageName,INTOX_RECOVERY} from "./model.mjs";
+import {ENVIRONMENTS,calculateRest,planConsumption,mergeItemUpdates,PROVISIONS,INTOX_CAP,intoxAfter,catalogData,CANTEEN_ID,CANTEEN_CAP,canFillCanteen,stageIndex,stageName,INTOX_RECOVERY} from "./model.mjs";
 const ID="arkhron-survival",MARK="arkhronSurvivalRest",plans=new Map(),busy=new Set();
 const {ApplicationV2,HandlebarsApplicationMixin}=foundry.applications.api;
 const Base=HandlebarsApplicationMixin(ApplicationV2);
@@ -220,11 +220,13 @@ function renderMeters(app,html){
   root.querySelector(".as-sheet-meters")?.remove();
   const s=stats(actor),rows=[];
   for(const [key,label,value,max,color] of [["stress","Estresse",s.stress,get("stressCap"),"stress"],["intoxication","Embriaguez",s.intoxication,INTOX_CAP,"intox"]]){
-    const row=document.createElement("div");row.className="meter-group as-sheet-meter "+color;
+    const row=document.createElement("div");row.className="meter-group as-sheet-meter "+color;row.dataset.stage=stageIndex(key,value);
     const title=document.createElement("div");title.className="label roboto-condensed-upper";const labelText=document.createElement("span");labelText.textContent=tr(label);title.append(labelText);const stage=document.createElement("span");stage.className="as-stage-name";stage.textContent=tr(stageName(key,value));title.append(stage);
-    const bar=document.createElement("div");bar.className="meter as-meter-track";const fill=document.createElement("span");fill.style.width=Math.min(100,Math.max(0,value/max*100))+"%";
-    const count=document.createElement("strong");count.textContent=value+" / "+max;bar.append(fill);for(const mark of stageMarks(max)){const divider=document.createElement("i");divider.className="as-stage-divider";divider.style.left=mark/max*100+"%";divider.title=mark+" · "+tr(stageName(key,mark));bar.append(divider);}bar.append(count);row.append(title,bar);
-    if(valid(actor))for(const delta of [-1,1]){const btn=document.createElement("button");btn.type="button";btn.textContent=delta<0?"−":"+";btn.title=tr(label);btn.addEventListener("click",async e=>{e.preventDefault();e.stopPropagation();if(!valid(actor))return;const next=Math.min(max,Math.max(0,stats(actor)[key]+delta));await actor.setFlag(ID,key,next);await syncIntox(actor);renderMeters(app,root);});bar.append(btn);}
+    const bar=document.createElement("div");bar.className="meter as-meter-track";
+    const meter=document.createElement("div");meter.className="as-meter-value";meter.setAttribute("role","meter");meter.setAttribute("aria-label",tr(label));meter.setAttribute("aria-valuemin","0");meter.setAttribute("aria-valuemax",String(max));meter.setAttribute("aria-valuenow",String(value));meter.setAttribute("aria-valuetext",value+" / "+max+" · "+tr(stageName(key,value)));
+    const fill=document.createElement("span");fill.className="as-meter-fill";fill.style.width=Math.min(100,Math.max(0,value/max*100))+"%";
+    const count=document.createElement("strong");count.textContent=value+" / "+max;meter.append(fill,count);bar.append(meter);row.append(title,bar);
+    if(valid(actor)){const controls=document.createElement("div");controls.className="as-meter-controls";for(const delta of [-1,1]){const btn=document.createElement("button");btn.type="button";btn.textContent=delta<0?"−":"+";btn.title=tr(label);btn.setAttribute("aria-label",tr(label)+" "+(delta<0?"−1":"+1"));btn.addEventListener("click",async e=>{e.preventDefault();e.stopPropagation();if(!valid(actor))return;const next=Math.min(max,Math.max(0,stats(actor)[key]+delta));await actor.setFlag(ID,key,next);await syncIntox(actor);renderMeters(app,root);});controls.append(btn);}bar.append(controls);}
     rows.push(row);
   }
   group.after(...rows);
