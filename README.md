@@ -1,11 +1,11 @@
-# Arkhron [D&D5e] — Survival & Rest v0.4.0
+# Arkhron [D&D5e] — Survival & Rest v0.5.0
 
 Módulo independente para Foundry V14 / D&D5e 5.3.0. Inspirado no conceito de administração de provisões no descanso; implementação original. Requer Arkhron Hub 0.7.0 ou posterior.
 
 ## Recursos
 
 - Painel ao iniciar descanso curto/longo individual do personagem. A opção pode ser desativada nas configurações.
-- Catálogo de 19 provisões com ícones SVG, preço e peso; criado automaticamente quando o mestre entra no mundo. Arraste os itens da pasta `Arkhron — Provisions` do Diretório de Itens para os inventários. Apenas itens marcados pelo módulo aparecem nas opções.
+- Catálogo de 29 provisões e um cantil reutilizável, com 30 ícones originais pintados digitalmente em WebP, preço e peso; criado automaticamente quando o mestre entra no mundo. Arraste os itens da pasta `Arkhron — Provisions` do Diretório de Itens para os inventários. Apenas itens marcados pelo módulo aparecem nas opções.
 - Cards de provisões com quantidade e efeitos; consumo ao concluir o descanso.
 - Barras de estresse e embriaguez sob os dados de vida na ficha nativa, com ajuste manual pelos usuários que controlam o personagem.
 - Embriaguez (0–20): cerveja +2/−1 estresse, vinho +4/−2, destilado +6/−3, vinho nobre +8/−4, destilado envelhecido +10/−5. Descanso curto −1 e longo −2 antes da bebida selecionada. Sem penalidades automáticas por nível nesta versão; o efeito antigo do módulo é removido.
@@ -20,7 +20,13 @@ Não substitui regras nativas de fome, sede, calendário nem módulos de recuper
 
 ## Catálogo PHB 2024
 
-Preços de alimentos, bebidas e refeições da tabela *Food, Drink, and Lodging* e de rações e odre no capítulo de equipamento das [Basic Rules 2024](https://www.dndbeyond.com/sources/dnd/br-2024/equipment). Hospedagem não é provisão. Pesos oficiais: ração 2 lb e odre cheio 5 lb. Os demais pesos, efeitos de estresse/embriaguez e preços dos extras são regras do módulo. O odre cheio representa uma unidade de provisão consumida; não há sistema de recarga de recipientes nesta versão.
+Preços de alimentos, bebidas e refeições da tabela *Food, Drink, and Lodging* e de rações e odre no capítulo de equipamento das [Basic Rules 2024](https://www.dndbeyond.com/sources/dnd/br-2024/equipment). Hospedagem não é provisão. Pesos oficiais: ração 2 lb e odre cheio 5 lb. Os demais pesos, efeitos de estresse/embriaguez e preços dos extras são regras do módulo. O antigo odre cheio permanece uma provisão consumível para compatibilidade; use o novo Cantil reutilizável como recipiente.
+
+## Cantil e provisões exóticas
+
+O Cantil reutilizável é um contêiner nativo do D&D5e com capacidade de quatro unidades. Arraste até quatro porções de bebidas do módulo para dentro do recipiente; bebidas podem ser de tipos diferentes. O consumo durante o descanso reduz a pilha de bebida sem consumir o cantil. Pilhas acima da capacidade precisam ser divididas antes de mover.
+
+Cinco alimentos exóticos concedem +2 a uma perícia (Percepção, Atletismo, Intimidação, Persuasão ou Furtividade) por até 8 horas de tempo do mundo ou até o próximo descanso gerenciado. O bônus é um Active Effect no personagem, não cumulativo com outros alimentos exóticos do módulo. Cinco bebidas fictícias adicionam novas combinações de preço, estresse e embriaguez. Nenhuma penalidade de embriaguez automática nesta versão.
 
 Os itens existentes recebem peso e metadados novos; o vinho nobre passa a 10 po conforme a tabela oficial e o destilado envelhecido, extra do módulo, passa a 15 po. Preços personalizados diferentes dos antigos padrões são mantidos.
 

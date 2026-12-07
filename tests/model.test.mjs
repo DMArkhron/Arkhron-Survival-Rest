@@ -23,7 +23,7 @@ test("native item updates merge without overwriting conflicting quantities",()=>
  assert.deepEqual(mergeItemUpdates([{_id:"a","system.uses.spent":0}],[{_id:"a","system.quantity":2}]),[{_id:"a","system.uses.spent":0,"system.quantity":2}]);
  assert.equal(mergeItemUpdates([{_id:"a",system:{quantity:3}}],[{_id:"a","system.quantity":2}]),null);
 });
-import {INTOX_CAP,intoxAfter,PROVISIONS,catalogData} from "../scripts/model.mjs";
+import {INTOX_CAP,intoxAfter,PROVISIONS,catalogData,CANTEEN_CAP,canFillCanteen} from "../scripts/model.mjs";
 import {existsSync} from "node:fs";
 test("intoxication recovers before drinking and is capped",()=>{
   assert.equal(intoxAfter(3,2,2),3);
@@ -32,14 +32,26 @@ test("intoxication recovers before drinking and is capped",()=>{
   assert.equal(intoxAfter(undefined,0,0),0);
 });
 test("catalog contains distinct food, water and alcoholic provisions",()=>{
-  assert.equal(new Set(PROVISIONS.map(p=>p[0])).size,19);
-  assert.deepEqual(PROVISIONS.filter(p=>p[2]==="alcohol").map(p=>p[4]),[2,4,6,8,10]);
-  assert.deepEqual(PROVISIONS.filter(p=>p[2]==="alcohol").map(p=>p[3]),[1,2,3,4,5]);
+  assert.equal(new Set(PROVISIONS.map(p=>p[0])).size,29);
+  assert.deepEqual(PROVISIONS.filter(p=>p[2]==="alcohol").map(p=>p[4]),[2,4,6,8,10,8,12,6,6,14]);
+  assert.deepEqual(PROVISIONS.filter(p=>p[2]==="alcohol").map(p=>p[3]),[1,2,3,4,5,4,5,2,3,6]);
   assert.equal(PROVISIONS.filter(p=>p[2]!=="alcohol").every(p=>p[4]===0),true);
   assert.equal(calculateRest({stress:5,food:true,water:true,bonusRelief:2}).after,2);
 });
 test("every catalog item has a distinct bundled icon and price",()=>{
-  for(const [id] of PROVISIONS){const d=catalogData(id);assert.ok(existsSync(new URL("../assets/"+id+".svg",import.meta.url)));assert.ok(d.price.value>0);assert.ok(d.weight.value>0);assert.equal(d.weight.units,"lb");assert.ok(d.img.endsWith(id+".svg"));}
+  for(const [id] of PROVISIONS){const d=catalogData(id);assert.ok(existsSync(new URL("../assets/"+id+".webp",import.meta.url)));assert.ok(d.price.value>0);assert.ok(d.weight.value>0);assert.equal(d.weight.units,"lb");assert.ok(d.img.endsWith(id+".webp"));}
+});
+test("canteen accepts up to four beverage portions only",()=>{
+  assert.equal(CANTEEN_CAP,4);
+  assert.equal(canFillCanteen(2,2,"water","water"),true);
+  assert.equal(canFillCanteen(3,2,"alcohol","wine"),false);
+  assert.equal(canFillCanteen(0,1,"food","bread"),false);
+  assert.equal(canFillCanteen(0,1,"water","waterskin"),false);
+});
+test("five exotic foods provide a distinct skill bonus",()=>{
+  const foods=PROVISIONS.map(p=>catalogData(p[0]).provision).filter(p=>p.skill);
+  assert.equal(foods.length,5);assert.equal(new Set(foods.map(p=>p.skill)).size,5);
+  assert.ok(foods.every(p=>p.bonus===2&&p.kind==="food"));
 });
 test("PHB 2024 official prices and weights are distinguished from estimates",()=>{
   assert.deepEqual(catalogData("fine-wine").price,{value:10,denomination:"gp"});

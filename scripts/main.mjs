@@ -1,5 +1,5 @@
 import {LANGUAGES,translate} from "./i18n.mjs";
-import {ENVIRONMENTS,calculateRest,planConsumption,mergeItemUpdates,PROVISIONS,INTOX_CAP,intoxAfter,catalogData} from "./model.mjs";
+import {ENVIRONMENTS,calculateRest,planConsumption,mergeItemUpdates,PROVISIONS,INTOX_CAP,intoxAfter,catalogData,CANTEEN_ID,CANTEEN_CAP,canFillCanteen} from "./model.mjs";
 const ID="arkhron-survival",MARK="arkhronSurvivalRest",plans=new Map(),busy=new Set();
 const {ApplicationV2,HandlebarsApplicationMixin}=foundry.applications.api;
 const Base=HandlebarsApplicationMixin(ApplicationV2);
@@ -13,7 +13,33 @@ async function createCatalog(){
   let folder=game.folders.find(f=>f.type==="Item"&&f.name==="Arkhron — Provisions");
   if(!folder)folder=await Folder.create({name:"Arkhron — Provisions",type:"Item"});
   const missing=PROVISIONS.filter(([id])=>!game.items.some(i=>i.getFlag(ID,"provision")?.catalogId===id));
-  if(missing.length)await Item.createDocuments(missing.map(([id])=>{const d=catalogData(id);return {name:tr(d.name),type:"consumable",img:d.img,folder:folder.id,system:{quantity:1,price:d.price,weight:d.weight},flags:{[ID]:{provision:d.provision}}};}));
+  if(missing.length)await Item.createDocuments(missing.map(([id])=>{const d=catalogData(id);return {name:tr(d.name),type:"consumable",img:d.img,folder:folder.id,system:{quantity:1,price:d.price,weight:d.weight,description:{value:provisionDescription(d)}},flags:{[ID]:{provision:d.provision}}};}));
+  if(!game.items.some(i=>i.getFlag(ID,"canteen")===true))await Item.createDocuments([{name:tr("Cantil reutilizável"),type:"container",img:"modules/"+ID+"/assets/"+CANTEEN_ID+".webp",folder:folder.id,system:{quantity:1,price:{value:2,denomination:"sp"},weight:{value:1,units:"lb"},capacity:{count:CANTEEN_CAP},description:{value:tr("Guarda até quatro porções de bebidas. Arraste bebidas para dentro do cantil.")}},flags:{[ID]:{canteen:true}}}]);
+}
+function provisionDescription(data){
+  const {relief,intoxication,skill,bonus}=data.provision;
+  const lines=[tr("Consumido durante o descanso.")];
+  if(relief)lines.push("−"+relief+" "+tr("Estresse"));
+  if(intoxication)lines.push("+"+intoxication+" "+tr("Embriaguez"));
+  if(skill&&bonus)lines.push("+"+bonus+" "+game.i18n.localize(CONFIG.DND5E.skills[skill]?.label??skill)+" · "+tr("Até 8 horas ou o próximo descanso."));
+  return lines.map(line=>"<p>"+String(line).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]))+"</p>").join("");
+}
+function validateCanteen(item,changed={}){
+  const collection=item.actor?.items??game.items;
+  const system=foundry.utils.expandObject(changed).system??{};
+  const target=Object.hasOwn(system,"container")?system.container:item.system?.container;
+  const container=collection?.get(target);
+  if(!container?.getFlag(ID,"canteen"))return;
+  const meta=item.getFlag(ID,"provision")??{};
+  const existing=collection.filter(i=>i.id!==item.id&&i.system.container===target).reduce((n,i)=>n+Number(i.system.quantity??0),0);
+  const quantity=Number(system.quantity??item.system.quantity??1);
+  if(!canFillCanteen(existing,quantity,meta.kind,meta.catalogId)){ui.notifications.warn(tr("O cantil aceita somente bebidas e até quatro porções."));return false;}
+}
+async function syncFoodBonus(actor,food){
+  if(!valid(actor))return;
+  const old=actor.effects.filter(e=>e.getFlag(ID,"foodBonus")===true);
+  if(old.length)await actor.deleteEmbeddedDocuments("ActiveEffect",old.map(e=>e.id));
+  if(food?.skill&&food.bonus&&Object.hasOwn(CONFIG.DND5E.skills,food.skill))await actor.createEmbeddedDocuments("ActiveEffect",[{name:food.name,img:food.img,duration:{seconds:28800},changes:[{key:"system.skills."+food.skill+".bonuses.check",mode:CONST.ACTIVE_EFFECT_MODES.ADD,value:"+"+food.bonus,priority:20}],flags:{[ID]:{foodBonus:true}}}]);
 }
 async function syncIntox(actor){
   if(!valid(actor))return;
@@ -29,6 +55,7 @@ function catalogUpdate(item){
   const previousPrice={"fine-wine":2,"aged-spirit":5}[old.catalogId];
   if(!Number(item.system.price?.value)||(previousPrice!==undefined&&Number(item.system.price?.value)===previousPrice&&item.system.price?.denomination==="gp"&&!old.source)){update["system.price.value"]=data.price.value;update["system.price.denomination"]=data.price.denomination;}
   if(!Number(item.system.weight?.value)){update["system.weight.value"]=data.weight.value;update["system.weight.units"]=data.weight.units;}
+  if(!item.system.description?.value)update["system.description.value"]=provisionDescription(data);
   return Object.keys(update).length>1?update:null;
 }
 async function refreshCatalog(){
@@ -64,7 +91,7 @@ class SurvivalPanel extends Base{
   async _prepareContext(){
     const actor=this.actor,s=stats(actor),otherActors=game.actors.filter(valid);
     if(!otherActors.some(a=>a.uuid===actor.uuid))otherActors.unshift(actor);
-    const items=inventory(actor);
+    const items=inventory(actor).map(i=>({...i,skillLabel:i.skill?game.i18n.localize(CONFIG.DND5E.skills[i.skill]?.label??i.skill):""}));
     return {actor,actors:otherActors.map(a=>({uuid:a.uuid,name:a.name,selected:a.uuid===actor.uuid})),hp:actor.system.attributes.hp,exhaustion:actor.system.attributes.exhaustion??0,stress:s.stress,intoxication:s.intoxication,intoxCap:INTOX_CAP,cap:get("stressCap"),short:this.restType==="short",gm:game.user.isGM,foodExempt:s.foodExempt,waterExempt:s.waterExempt,foods:items.filter(i=>i.kind==="food"),drinks:items.filter(i=>i.kind!=="food"),environments:Object.keys(ENVIRONMENTS).map(id=>({id,label:tr(environmentLabels[id]),selected:get("environment")===id})),shortSupplies:get("shortSupplies"),stressEnabled:get("stressEnabled")};
   }
   _onRender(context,optionsArg){
@@ -121,6 +148,7 @@ function applyPlan(actor,result,config){
   if(!updates){ui.notifications.warn(tr("Conflito de atualização de provisões."));return false;}
   // Recalculate from the latest persisted stress immediately before the native commit.
   const b=benefits(actor,p.food,p.water);
+  p.foodBonus=inventory(actor).find(i=>i.id===p.food&&i.skill);
   const s=calculateRest({stress:current.stress,food:p.food!=="none",water:p.water!=="none",foodExempt:p.foodExempt,waterExempt:p.waterExempt,environment:p.needs?p.env:"safe",track:p.track,relief:get("relief"),bonusRelief:b.bonusRelief,stressCap:get("stressCap"),threshold:get("exhaustionThreshold")});
   result.updateItems=updates;result.updateData??={};
   result.updateData["flags."+ID+".stress"]=s.after;
@@ -165,7 +193,9 @@ Hooks.once("init",()=>{
   Hooks.on("dnd5e.preShortRest",(a,c)=>intercept("short",a,c));
   Hooks.on("dnd5e.preLongRest",(a,c)=>intercept("long",a,c));
   Hooks.on("dnd5e.preRestCompleted",applyPlan);
-  Hooks.on("dnd5e.restCompleted",(a,result,c)=>{const p=plans.get(c?.[MARK]);if(p&&p.actorUuid===a.uuid){p.completed=true;syncIntox(a).catch(e=>console.error(ID,e));}});
+  Hooks.on("dnd5e.restCompleted",(a,result,c)=>{const p=plans.get(c?.[MARK]);if(p&&p.actorUuid===a.uuid){p.completed=true;syncIntox(a).catch(e=>console.error(ID,e));syncFoodBonus(a,p.foodBonus).catch(e=>console.error(ID,e));}});
+  Hooks.on("preCreateItem",(item,data)=>validateCanteen(item,data));
+  Hooks.on("preUpdateItem",(item,changed)=>validateCanteen(item,changed));
   Hooks.on("renderApplicationV2",renderMeters);
   Hooks.on("renderActorSheet",renderMeters);
 });
