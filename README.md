@@ -1,12 +1,12 @@
-# Arkhron [D&D5e] — Survival & Rest v0.3.0
+# Arkhron [D&D5e] — Survival & Rest v0.4.0
 
 Módulo independente para Foundry V14 / D&D5e 5.3.0. Inspirado no conceito de administração de provisões no descanso; implementação original. Requer Arkhron Hub 0.7.0 ou posterior.
 
-## Primeira versão
+## Recursos
 
 - Painel ao iniciar descanso curto/longo individual do personagem. A opção pode ser desativada nas configurações.
-- Catálogo próprio de onze itens consumíveis com categorias de comida, bebidas e álcool, ícones SVG incluídos e preços. O mestre cria ou completa o catálogo pelo painel e arrasta os itens do Diretório de Itens para os inventários. Apenas itens marcados pelo módulo aparecem nas opções.
-- Cards de provisões com quantidade e efeitos; consumo imediato pelo painel ou ao concluir o descanso.
+- Catálogo de 19 provisões com ícones SVG, preço e peso; criado automaticamente quando o mestre entra no mundo. Arraste os itens da pasta `Arkhron — Provisions` do Diretório de Itens para os inventários. Apenas itens marcados pelo módulo aparecem nas opções.
+- Cards de provisões com quantidade e efeitos; consumo ao concluir o descanso.
 - Barras de estresse e embriaguez sob os dados de vida na ficha nativa, com ajuste manual pelos usuários que controlam o personagem.
 - Embriaguez (0–20): cerveja +2/−1 estresse, vinho +4/−2, destilado +6/−3, vinho nobre +8/−4, destilado envelhecido +10/−5. Descanso curto −1 e longo −2 antes da bebida selecionada. Sem penalidades automáticas por nível nesta versão; o efeito antigo do módulo é removido.
 - Isenções de alimentação e hidratação editáveis pelo mestre.
@@ -16,7 +16,13 @@ Módulo independente para Foundry V14 / D&D5e 5.3.0. Inspirado no conceito de ad
 - Descansos curtos não consomem provisões por padrão. Descansos nativos continuam responsáveis pelo gasto de dados de vida, PV e recuperação de recursos.
 - Os itens são debitados no hook de conclusão nativa; cancelar antes da conclusão não debita provisões. O Foundry pode ter gasto dados de vida durante seu próprio diálogo de descanso curto. O módulo não reverte operações anteriores do sistema.
 
-Não substitui regras nativas de fome, sede, calendário nem módulos de recuperação. Não habilite junto de outro substituto de descansos sem testar conflitos. A versão inicial não inclui compra, poções, qualidade de comida, condições diárias ou testes ambientais; serão trabalhados após validar o núcleo.
+Não substitui regras nativas de fome, sede, calendário nem módulos de recuperação. Não habilite junto de outro substituto de descansos sem testar conflitos. Não inclui compra automatizada, poções, condições diárias ou testes ambientais.
+
+## Catálogo PHB 2024
+
+Preços de alimentos, bebidas e refeições da tabela *Food, Drink, and Lodging* e de rações e odre no capítulo de equipamento das [Basic Rules 2024](https://www.dndbeyond.com/sources/dnd/br-2024/equipment). Hospedagem não é provisão. Pesos oficiais: ração 2 lb e odre cheio 5 lb. Os demais pesos, efeitos de estresse/embriaguez e preços dos extras são regras do módulo. O odre cheio representa uma unidade de provisão consumida; não há sistema de recarga de recipientes nesta versão.
+
+Os itens existentes recebem peso e metadados novos; o vinho nobre passa a 10 po conforme a tabela oficial e o destilado envelhecido, extra do módulo, passa a 15 po. Preços personalizados diferentes dos antigos padrões são mantidos.
 
 ## Uso
 

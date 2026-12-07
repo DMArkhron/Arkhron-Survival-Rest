@@ -32,12 +32,20 @@ test("intoxication recovers before drinking and is capped",()=>{
   assert.equal(intoxAfter(undefined,0,0),0);
 });
 test("catalog contains distinct food, water and alcoholic provisions",()=>{
-  assert.equal(new Set(PROVISIONS.map(p=>p[0])).size,11);
+  assert.equal(new Set(PROVISIONS.map(p=>p[0])).size,19);
   assert.deepEqual(PROVISIONS.filter(p=>p[2]==="alcohol").map(p=>p[4]),[2,4,6,8,10]);
   assert.deepEqual(PROVISIONS.filter(p=>p[2]==="alcohol").map(p=>p[3]),[1,2,3,4,5]);
   assert.equal(PROVISIONS.filter(p=>p[2]!=="alcohol").every(p=>p[4]===0),true);
   assert.equal(calculateRest({stress:5,food:true,water:true,bonusRelief:2}).after,2);
 });
 test("every catalog item has a distinct bundled icon and price",()=>{
-  for(const [id] of PROVISIONS){const d=catalogData(id);assert.ok(existsSync(new URL("../assets/"+id+".svg",import.meta.url)));assert.ok(d.price.value>0);assert.ok(d.img.endsWith(id+".svg"));}
+  for(const [id] of PROVISIONS){const d=catalogData(id);assert.ok(existsSync(new URL("../assets/"+id+".svg",import.meta.url)));assert.ok(d.price.value>0);assert.ok(d.weight.value>0);assert.equal(d.weight.units,"lb");assert.ok(d.img.endsWith(id+".svg"));}
+});
+test("PHB 2024 official prices and weights are distinguished from estimates",()=>{
+  assert.deepEqual(catalogData("fine-wine").price,{value:10,denomination:"gp"});
+  assert.equal(catalogData("ration").weight.value,2);
+  assert.equal(catalogData("waterskin").weight.value,5);
+  assert.equal(catalogData("waterskin").provision.officialWeight,true);
+  assert.equal(catalogData("bread").provision.officialWeight,false);
+  assert.equal(PROVISIONS.filter(p=>p[0].startsWith("meal-")).length,6);
 });

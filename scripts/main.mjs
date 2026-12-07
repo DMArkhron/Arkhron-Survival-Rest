@@ -13,8 +13,7 @@ async function createCatalog(){
   let folder=game.folders.find(f=>f.type==="Item"&&f.name==="Arkhron — Provisions");
   if(!folder)folder=await Folder.create({name:"Arkhron — Provisions",type:"Item"});
   const missing=PROVISIONS.filter(([id])=>!game.items.some(i=>i.getFlag(ID,"provision")?.catalogId===id));
-  if(missing.length)await Item.createDocuments(missing.map(([id])=>{const d=catalogData(id);return {name:tr(d.name),type:"consumable",img:d.img,folder:folder.id,system:{quantity:1,price:d.price},flags:{[ID]:{provision:d.provision}}};}));
-  ui.notifications.info(tr("Catálogo disponível no Diretório de Itens."));
+  if(missing.length)await Item.createDocuments(missing.map(([id])=>{const d=catalogData(id);return {name:tr(d.name),type:"consumable",img:d.img,folder:folder.id,system:{quantity:1,price:d.price,weight:d.weight},flags:{[ID]:{provision:d.provision}}};}));
 }
 async function syncIntox(actor){
   if(!valid(actor))return;
@@ -27,11 +26,14 @@ function catalogUpdate(item){
   const update={_id:item.id};
   if(item.img!==data.img)update.img=data.img;
   for(const [key,value] of Object.entries(data.provision))if(old[key]!==value)update["flags."+ID+".provision."+key]=value;
-  if(!Number(item.system.price?.value)){update["system.price.value"]=data.price.value;update["system.price.denomination"]=data.price.denomination;}
+  const previousPrice={"fine-wine":2,"aged-spirit":5}[old.catalogId];
+  if(!Number(item.system.price?.value)||(previousPrice!==undefined&&Number(item.system.price?.value)===previousPrice&&item.system.price?.denomination==="gp"&&!old.source)){update["system.price.value"]=data.price.value;update["system.price.denomination"]=data.price.denomination;}
+  if(!Number(item.system.weight?.value)){update["system.weight.value"]=data.weight.value;update["system.weight.units"]=data.weight.units;}
   return Object.keys(update).length>1?update:null;
 }
 async function refreshCatalog(){
   if(!game.user.isGM||game.users.activeGM?.id!==game.user.id)return;
+  await createCatalog();
   const updates=game.items.map(catalogUpdate).filter(Boolean);if(updates.length)await Item.updateDocuments(updates);
   const actors=new Map(game.actors.map(a=>[a.uuid,a]));
   for(const scene of game.scenes)for(const token of scene.tokens)if(!token.actorLink&&token.actor)actors.set(token.actor.uuid,token.actor);
@@ -79,17 +81,6 @@ class SurvivalPanel extends Base{
       form.querySelector("[data-risk]").textContent=tr(environmentLabels[p.env])+" · +"+p.outcome.risk;
     };
     for(const row of form.querySelectorAll("[data-choice]"))row.addEventListener("click",e=>{const button=e.target.closest("button[data-value]");if(!button||button.disabled)return;form.elements[row.dataset.choice].value=button.dataset.value;update();});
-    form.querySelector("[data-catalog]")?.addEventListener("click",async()=>{try{await createCatalog();}catch(e){console.error(ID,e);}});
-    form.querySelector("[data-consume]")?.addEventListener("click",async()=>{
-      if(!valid(actor)||busy.has(actor.uuid))return;
-      const food=form.elements.food.value,water=form.elements.water.value,items=inventory(actor),ids=[food,water].filter(id=>items.some(i=>i.id===id));
-      if(!ids.length)return;
-      const plan=planConsumption(ids,items);if(!plan.ok)return ui.notifications.warn(tr("Provisões insuficientes."));
-      busy.add(actor.uuid);
-      try{const s=stats(actor),b=benefits(actor,food,water);await actor.updateEmbeddedDocuments("Item",plan.updates);
-        await actor.update({["flags."+ID+".intoxication"]:intoxAfter(s.intoxication,b.added),["flags."+ID+".stress"]:get("stressEnabled")?Math.max(0,s.stress-b.bonusRelief):s.stress});await syncIntox(actor);this.render();
-      }catch(e){console.error(ID,e);ui.notifications.error(tr("Provisões insuficientes."));}finally{busy.delete(actor.uuid);}
-    });
     form.addEventListener("change",async e=>{
       if(e.target.name==="actorUuid"){
         const next=await fromUuid(e.target.value);if(valid(next)){this.actor=next;this.restType=form.elements.restType.value;this.originalConfig={};this.render();}return;
@@ -146,17 +137,18 @@ function renderMeters(app,html){
   if(actor?.type!=="character"||!root?.querySelector)return;
   const group=root.querySelector(".sidebar .stats .meter.hit-dice")?.closest(".meter-group");
   if(!group)return;
+  root.querySelectorAll(".as-sheet-meter").forEach(e=>e.remove());
   root.querySelector(".as-sheet-meters")?.remove();
-  const wrap=document.createElement("div");wrap.className="as-sheet-meters";const s=stats(actor);
+  const s=stats(actor),rows=[];
   for(const [key,label,value,max,color] of [["stress","Estresse",s.stress,get("stressCap"),"stress"],["intoxication","Embriaguez",s.intoxication,INTOX_CAP,"intox"]]){
-    const row=document.createElement("div");row.className="as-sheet-meter "+color;
-    const title=document.createElement("label");title.textContent=tr(label);
-    const bar=document.createElement("div");bar.className="as-meter-track";const fill=document.createElement("span");fill.style.width=Math.min(100,Math.max(0,value/max*100))+"%";
+    const row=document.createElement("div");row.className="meter-group as-sheet-meter "+color;
+    const title=document.createElement("div");title.className="label roboto-condensed-upper";const labelText=document.createElement("span");labelText.textContent=tr(label);title.append(labelText);
+    const bar=document.createElement("div");bar.className="meter as-meter-track";const fill=document.createElement("span");fill.style.width=Math.min(100,Math.max(0,value/max*100))+"%";
     const count=document.createElement("strong");count.textContent=value+" / "+max;bar.append(fill,count);row.append(title,bar);
     if(valid(actor))for(const delta of [-1,1]){const btn=document.createElement("button");btn.type="button";btn.textContent=delta<0?"−":"+";btn.title=tr(label);btn.addEventListener("click",async e=>{e.preventDefault();e.stopPropagation();if(!valid(actor))return;const next=Math.min(max,Math.max(0,stats(actor)[key]+delta));await actor.setFlag(ID,key,next);if(key==="intoxication")await syncIntox(actor);renderMeters(app,root);});bar.append(btn);}
-    wrap.append(row);
+    rows.push(row);
   }
-  group.after(wrap);
+  group.after(...rows);
 }
 Hooks.once("init",()=>{
   if(game.system.id!=="dnd5e")return;

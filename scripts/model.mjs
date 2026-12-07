@@ -3,10 +3,11 @@ const integer=(v,defaultValue=0)=>Number.isFinite(Number(v))?Math.trunc(Number(v
 const cap=(v,min,max)=>Math.min(max,Math.max(min,v));
 export const INTOX_CAP=20;
 export const PROVISIONS=[
- ["ration","Ração de viagem","food",0,0,5,"sp"],["bread","Pão","food",0,0,2,"cp"],["meat","Carne seca","food",0,0,2,"sp"],["stew","Ensopado","food",1,0,3,"sp"],
- ["water","Água potável","water",0,0,1,"cp"],["tea","Chá","water",1,0,5,"cp"],["beer","Cerveja","alcohol",1,2,4,"cp"],["wine","Vinho","alcohol",2,4,2,"sp"],["spirits","Destilado","alcohol",3,6,5,"sp"],["fine-wine","Vinho nobre","alcohol",4,8,2,"gp"],["aged-spirit","Destilado envelhecido","alcohol",5,10,5,"gp"]
+ ["ration","Ração de viagem","food",0,0,5,"sp",2,"phb",true],["bread","Pão","food",0,0,2,"cp",1,"phb"],["cheese","Queijo","food",0,0,1,"sp",0.5,"phb"],["meat","Carne seca","food",0,0,2,"sp",0.5],["stew","Ensopado","food",1,0,3,"sp",1],
+ ["meal-squalid","Refeição miserável","food",0,0,1,"cp",0.5,"phb"],["meal-poor","Refeição pobre","food",0,0,2,"cp",0.75,"phb"],["meal-modest","Refeição modesta","food",1,0,1,"sp",1,"phb"],["meal-comfortable","Refeição confortável","food",2,0,2,"sp",1.25,"phb"],["meal-wealthy","Refeição rica","food",3,0,3,"sp",1.5,"phb"],["meal-aristocratic","Refeição aristocrática","food",4,0,6,"sp",2,"phb"],
+ ["water","Água potável","water",0,0,1,"cp",1],["waterskin","Odre cheio","water",0,0,2,"sp",5,"phb",true],["tea","Chá","water",1,0,5,"cp",0.5],["beer","Cerveja","alcohol",1,2,4,"cp",1,"phb"],["wine","Vinho","alcohol",2,4,2,"sp",2,"phb"],["spirits","Destilado","alcohol",3,6,5,"sp",1],["fine-wine","Vinho nobre","alcohol",4,8,10,"gp",2,"phb"],["aged-spirit","Destilado envelhecido","alcohol",5,10,15,"gp",1]
 ];
-export function catalogData(id){const entry=PROVISIONS.find(p=>p[0]===id);if(!entry)return null;const [catalogId,name,kind,relief,intoxication,value,denomination]=entry;return {name,provision:{catalogId,kind,relief,intoxication},price:{value,denomination},img:"modules/arkhron-survival/assets/"+catalogId+".svg"};}
+export function catalogData(id){const entry=PROVISIONS.find(p=>p[0]===id);if(!entry)return null;const [catalogId,name,kind,relief,intoxication,value,denomination,weight,source="arkhron",officialWeight=false]=entry;return {name,provision:{catalogId,kind,relief,intoxication,source,officialWeight},price:{value,denomination},weight:{value:weight,units:"lb"},img:"modules/arkhron-survival/assets/"+catalogId+".svg"};}
 export function intoxAfter(before,added=0,recovery=0){return cap(Math.max(0,cap(integer(before),0,INTOX_CAP)-Math.max(0,integer(recovery)))+Math.max(0,integer(added)),0,INTOX_CAP);}
 export function calculateRest({stress=0,food=false,water=false,foodExempt=false,waterExempt=false,environment="safe",track=true,relief=1,bonusRelief=0,stressCap=12,threshold=0}={}){
   const max=cap(integer(stressCap,12),1,99),before=cap(integer(stress),0,max);

@@ -1,5 +1,13 @@
 export const LANGUAGES=Object.freeze({"pt-BR":"Português (Brasil)",en:"English",es:"Español",ru:"Русский",de:"Deutsch",fr:"Français",it:"Italiano"});
 const rows=[
+["Queijo","Cheese","Queso","Сыр","Käse","Fromage","Formaggio"],
+["Odre cheio","Full waterskin","Odre lleno","Полный бурдюк","Voller Wasserschlauch","Outre pleine","Otre pieno"],
+["Refeição miserável","Squalid meal","Comida miserable","Убогая еда","Elende Mahlzeit","Repas misérable","Pasto misero"],
+["Refeição pobre","Poor meal","Comida pobre","Бедная еда","Arme Mahlzeit","Repas pauvre","Pasto povero"],
+["Refeição modesta","Modest meal","Comida modesta","Скромная еда","Bescheidene Mahlzeit","Repas modeste","Pasto modesto"],
+["Refeição confortável","Comfortable meal","Comida cómoda","Хорошая еда","Gute Mahlzeit","Repas confortable","Pasto confortevole"],
+["Refeição rica","Wealthy meal","Comida rica","Богатая еда","Wohlhabende Mahlzeit","Repas riche","Pasto ricco"],
+["Refeição aristocrática","Aristocratic meal","Comida aristocrática","Аристократическая еда","Aristokratische Mahlzeit","Repas aristocratique","Pasto aristocratico"],
 ["Vinho nobre","Fine wine","Vino noble","Благородное вино","Edler Wein","Vin noble","Vino pregiato"],
 ["Destilado envelhecido","Aged spirits","Destilado añejo","Выдержанный напиток","Gereifte Spirituose","Spiritueux vieilli","Distillato invecchiato"],
 ["Embriaguez","Intoxication","Embriaguez","Опьянение","Trunkenheit","Ivresse","Ebbrezza"],
