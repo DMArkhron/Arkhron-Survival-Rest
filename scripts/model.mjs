@@ -2,11 +2,15 @@ export const ENVIRONMENTS=Object.freeze({safe:0,exposed:1,hostile:2});
 const integer=(v,defaultValue=0)=>Number.isFinite(Number(v))?Math.trunc(Number(v)):defaultValue;
 const cap=(v,min,max)=>Math.min(max,Math.max(min,v));
 export const INTOX_CAP=20;
+export const STAGES={stress:["Estável","Tenso","Abalado","Colapso"],intoxication:["Sóbrio","Eufórico","Alcoolizado","Embriagado","Intoxicado","Coma alcoólico"]};
+export function stageName(kind,value){const stages=STAGES[kind];return stages[Math.min(stages.length-1,Math.max(0,Math.floor(integer(value)/4)))];}
+export function stageMarks(max){return Array.from({length:Math.max(0,Math.ceil(max/4)-1)},(_,i)=>(i+1)*4);}
+export const INTOX_RECOVERY={short:4,long:12};
 export const PROVISIONS=[
  ["ration","Ração de viagem","food",0,0,5,"sp",2,"phb",true],["bread","Pão","food",0,0,2,"cp",1,"phb"],["cheese","Queijo","food",0,0,1,"sp",0.5,"phb"],["meat","Carne seca","food",0,0,2,"sp",0.5],["stew","Ensopado","food",1,0,3,"sp",1],
  ["meal-squalid","Refeição miserável","food",0,0,1,"cp",0.5,"phb"],["meal-poor","Refeição pobre","food",0,0,2,"cp",0.75,"phb"],["meal-modest","Refeição modesta","food",1,0,1,"sp",1,"phb"],["meal-comfortable","Refeição confortável","food",2,0,2,"sp",1.25,"phb"],["meal-wealthy","Refeição rica","food",3,0,3,"sp",1.5,"phb"],["meal-aristocratic","Refeição aristocrática","food",4,0,6,"sp",2,"phb"],
- ["water","Água potável","water",0,0,1,"cp",1],["waterskin","Odre cheio","water",0,0,2,"sp",5,"phb",true],["tea","Chá","water",1,0,5,"cp",0.5],["beer","Cerveja","alcohol",1,2,4,"cp",1,"phb"],["wine","Vinho","alcohol",2,4,2,"sp",2,"phb"],["spirits","Destilado","alcohol",3,6,5,"sp",1],["fine-wine","Vinho nobre","alcohol",4,8,10,"gp",2,"phb"],["aged-spirit","Destilado envelhecido","alcohol",5,10,15,"gp",1],
- ["moonwine","Vinho Lunar Élfico","alcohol",4,8,12,"gp",1],["firewhisky","Uísque de Brasa Anão","alcohol",5,12,20,"gp",1],["orcbrew","Sangue de Guerra Orc","alcohol",2,6,5,"sp",1],["honeymead","Hidromel Dourado Halfling","alcohol",3,6,2,"gp",1],["dragonliqueur","Licor Rubro Dracônico","alcohol",6,14,30,"gp",1],
+ ["water","Água potável","water",0,0,1,"cp",1],["waterskin","Odre cheio","water",0,0,2,"sp",5,"phb",true],["tea","Chá","water",1,0,5,"cp",0.5],["beer","Cerveja","alcohol",1,1,4,"cp",1,"phb"],["wine","Vinho","alcohol",2,2,2,"sp",2,"phb"],["spirits","Destilado","alcohol",3,3,5,"sp",1],["fine-wine","Vinho nobre","alcohol",4,4,10,"gp",2,"phb"],["aged-spirit","Destilado envelhecido","alcohol",5,5,15,"gp",1],
+ ["moonwine","Vinho Lunar Élfico","alcohol",4,4,12,"gp",1],["firewhisky","Uísque de Brasa Anão","alcohol",5,6,20,"gp",1],["orcbrew","Sangue de Guerra Orc","alcohol",2,3,5,"sp",1],["honeymead","Hidromel Dourado Halfling","alcohol",3,3,2,"gp",1],["dragonliqueur","Licor Rubro Dracônico","alcohol",6,7,30,"gp",1],
  ["startart","Torta de Frutas Estelares","food",2,0,4,"gp",0.5,"arkhron",false,"prc",2],["mountainpie","Torta de Cogumelos da Montanha","food",2,0,3,"gp",1,"arkhron",false,"ath",2],["orcskewers","Espetinhos de Carne Defumada Orc","food",1,0,2,"gp",1,"arkhron",false,"itm",2],["herbcake","Bolo de Mel e Ervas Halfling","food",2,0,4,"gp",0.5,"arkhron",false,"per",2],["dewberries","Bagas de Orvalho Feérico","food",3,0,6,"gp",0.5,"arkhron",false,"ste",2]
 ];
 export const CANTEEN_CAP=4;

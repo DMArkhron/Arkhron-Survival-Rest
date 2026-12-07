@@ -23,7 +23,7 @@ test("native item updates merge without overwriting conflicting quantities",()=>
  assert.deepEqual(mergeItemUpdates([{_id:"a","system.uses.spent":0}],[{_id:"a","system.quantity":2}]),[{_id:"a","system.uses.spent":0,"system.quantity":2}]);
  assert.equal(mergeItemUpdates([{_id:"a",system:{quantity:3}}],[{_id:"a","system.quantity":2}]),null);
 });
-import {INTOX_CAP,intoxAfter,PROVISIONS,catalogData,CANTEEN_CAP,canFillCanteen} from "../scripts/model.mjs";
+import {INTOX_CAP,intoxAfter,PROVISIONS,catalogData,CANTEEN_CAP,canFillCanteen,stageMarks,stageName,INTOX_RECOVERY} from "../scripts/model.mjs";
 import {existsSync} from "node:fs";
 test("intoxication recovers before drinking and is capped",()=>{
   assert.equal(intoxAfter(3,2,2),3);
@@ -33,10 +33,16 @@ test("intoxication recovers before drinking and is capped",()=>{
 });
 test("catalog contains distinct food, water and alcoholic provisions",()=>{
   assert.equal(new Set(PROVISIONS.map(p=>p[0])).size,29);
-  assert.deepEqual(PROVISIONS.filter(p=>p[2]==="alcohol").map(p=>p[4]),[2,4,6,8,10,8,12,6,6,14]);
+  assert.deepEqual(PROVISIONS.filter(p=>p[2]==="alcohol").map(p=>p[4]),[1,2,3,4,5,4,6,3,3,7]);
   assert.deepEqual(PROVISIONS.filter(p=>p[2]==="alcohol").map(p=>p[3]),[1,2,3,4,5,4,5,2,3,6]);
   assert.equal(PROVISIONS.filter(p=>p[2]!=="alcohol").every(p=>p[4]===0),true);
   assert.equal(calculateRest({stress:5,food:true,water:true,bonusRelief:2}).after,2);
+});
+test("stage boundaries and recovery",()=>{
+  assert.deepEqual(stageMarks(12),[4,8]);assert.deepEqual(stageMarks(20),[4,8,12,16]);
+  assert.equal(stageName("stress",12),"Colapso");assert.equal(stageName("intoxication",19),"Intoxicado");
+  assert.equal(intoxAfter(8,0,INTOX_RECOVERY.short),4);
+  assert.equal(intoxAfter(20,0,INTOX_RECOVERY.long),8);
 });
 test("every catalog item has a distinct bundled icon and price",()=>{
   for(const [id] of PROVISIONS){const d=catalogData(id);assert.ok(existsSync(new URL("../assets/"+id+".webp",import.meta.url)));assert.ok(d.price.value>0);assert.ok(d.weight.value>0);assert.equal(d.weight.units,"lb");assert.ok(d.img.endsWith(id+".webp"));}

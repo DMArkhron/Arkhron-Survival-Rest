@@ -1,6 +1,6 @@
 import {LANGUAGES,translate} from "./i18n.mjs";
 import {CATEGORY_LABELS,categoryLabel,categoryFor,flavorText} from "./descriptions.mjs";
-import {ENVIRONMENTS,calculateRest,planConsumption,mergeItemUpdates,PROVISIONS,INTOX_CAP,intoxAfter,catalogData,CANTEEN_ID,CANTEEN_CAP,canFillCanteen} from "./model.mjs";
+import {ENVIRONMENTS,calculateRest,planConsumption,mergeItemUpdates,PROVISIONS,INTOX_CAP,intoxAfter,catalogData,CANTEEN_ID,CANTEEN_CAP,canFillCanteen,stageMarks,stageName,INTOX_RECOVERY} from "./model.mjs";
 const ID="arkhron-survival",MARK="arkhronSurvivalRest",plans=new Map(),busy=new Set();
 const {ApplicationV2,HandlebarsApplicationMixin}=foundry.applications.api;
 const Base=HandlebarsApplicationMixin(ApplicationV2);
@@ -76,6 +76,12 @@ function catalogUpdate(item,folders){
   }
   if(canteen)return Object.keys(update).length>1?update:null;
   if(item.img!==data.img)update.img=data.img;
+  if(old.intoxication!==data.provision.intoxication&&old.kind==="alcohol"){
+    const labels=Object.keys(LANGUAGES).map(lang=>translate("Embriaguez",lang));
+    const before=update["system.description.value"]??item.system.description?.value??"";
+    const description=before.replace(/\+(\d+) ([^<]+)/g,(match,n,label)=>Number(n)===old.intoxication&&labels.includes(label.trim())?"+"+data.provision.intoxication+" "+label:match);
+    if(description!==before)update["system.description.value"]=description;
+  }
   for(const [key,value] of Object.entries(data.provision))if(old[key]!==value)update["flags."+ID+".provision."+key]=value;
   const previousPrice={"fine-wine":2,"aged-spirit":5}[old.catalogId];
   if(!Number(item.system.price?.value)||(previousPrice!==undefined&&Number(item.system.price?.value)===previousPrice&&item.system.price?.denomination==="gp"&&!old.source)){update["system.price.value"]=data.price.value;update["system.price.denomination"]=data.price.denomination;}
@@ -103,7 +109,7 @@ function options(actor,form,type){
   const food=needs&&!foodExempt?form.elements.food.value:"supplied",water=needs&&!waterExempt?form.elements.water.value:"supplied";
   const env=gm&&Object.hasOwn(ENVIRONMENTS,form.elements.environment.value)?form.elements.environment.value:get("environment");
   const track=needs&&get("stressEnabled");
-  const b=benefits(actor,food,water),recovery=type==="long"?2:1;
+  const b=benefits(actor,food,water),recovery=get(type==="long"?"intoxLongRecovery":"intoxShortRecovery");
   const outcome=calculateRest({stress:current.stress,food:food!=="none",water:water!=="none",foodExempt,waterExempt,environment:needs?env:"safe",track,relief:get("relief"),bonusRelief:b.bonusRelief,stressCap:get("stressCap"),threshold:get("exhaustionThreshold")});
   return {food,water,foodExempt,waterExempt,env,outcome,needs,track,recovery,intoxication:intoxAfter(current.intoxication,b.added,recovery)};
 }
@@ -194,9 +200,9 @@ function renderMeters(app,html){
   const s=stats(actor),rows=[];
   for(const [key,label,value,max,color] of [["stress","Estresse",s.stress,get("stressCap"),"stress"],["intoxication","Embriaguez",s.intoxication,INTOX_CAP,"intox"]]){
     const row=document.createElement("div");row.className="meter-group as-sheet-meter "+color;
-    const title=document.createElement("div");title.className="label roboto-condensed-upper";const labelText=document.createElement("span");labelText.textContent=tr(label);title.append(labelText);
+    const title=document.createElement("div");title.className="label roboto-condensed-upper";const labelText=document.createElement("span");labelText.textContent=tr(label);title.append(labelText);const stage=document.createElement("span");stage.className="as-stage-name";stage.textContent=tr(stageName(key,value));title.append(stage);
     const bar=document.createElement("div");bar.className="meter as-meter-track";const fill=document.createElement("span");fill.style.width=Math.min(100,Math.max(0,value/max*100))+"%";
-    const count=document.createElement("strong");count.textContent=value+" / "+max;bar.append(fill,count);row.append(title,bar);
+    const count=document.createElement("strong");count.textContent=value+" / "+max;bar.append(fill);for(const mark of stageMarks(max)){const divider=document.createElement("i");divider.className="as-stage-divider";divider.style.left=mark/max*100+"%";divider.title=mark+" · "+tr(stageName(key,mark));bar.append(divider);}bar.append(count);row.append(title,bar);
     if(valid(actor))for(const delta of [-1,1]){const btn=document.createElement("button");btn.type="button";btn.textContent=delta<0?"−":"+";btn.title=tr(label);btn.addEventListener("click",async e=>{e.preventDefault();e.stopPropagation();if(!valid(actor))return;const next=Math.min(max,Math.max(0,stats(actor)[key]+delta));await actor.setFlag(ID,key,next);if(key==="intoxication")await syncIntox(actor);renderMeters(app,root);});bar.append(btn);}
     rows.push(row);
   }
@@ -210,6 +216,8 @@ Hooks.once("init",()=>{
   setting("intercept","Abrir painel antes do descanso",Boolean,true);
   setting("shortSupplies","Consumir provisões no descanso curto",Boolean,false);
   setting("stressEnabled","Habilitar estresse (regra opcional)",Boolean,true);
+  setting("intoxShortRecovery","Embriaguez recuperada no descanso curto",Number,INTOX_RECOVERY.short,{range:{min:0,max:20,step:1}});
+  setting("intoxLongRecovery","Embriaguez recuperada no descanso longo",Number,INTOX_RECOVERY.long,{range:{min:0,max:20,step:1}});
   setting("stressCap","Limite de estresse",Number,12,{range:{min:1,max:30,step:1}});
   setting("relief","Estresse recuperado em descanso seguro",Number,1,{range:{min:0,max:12,step:1}});
   setting("exhaustionThreshold","Estresse por nível de exaustão (0 = desativado)",Number,0,{range:{min:0,max:12,step:1}});

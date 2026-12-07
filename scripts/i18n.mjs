@@ -1,5 +1,17 @@
 export const LANGUAGES=Object.freeze({"pt-BR":"Português (Brasil)",en:"English",es:"Español",ru:"Русский",de:"Deutsch",fr:"Français",it:"Italiano"});
 const rows=[
+["Estável","Stable","Estable","Стабильно","Stabil","Stable","Stabile"],
+["Tenso","Tense","Tenso","Напряжён","Angespannt","Tendu","Teso"],
+["Abalado","Shaken","Alterado","Потрясён","Erschüttert","Ébranlé","Scosso"],
+["Colapso","Collapse","Colapso","Срыв","Zusammenbruch","Effondrement","Crollo"],
+["Sóbrio","Sober","Sobrio","Трезвый","Nüchtern","Sobre","Sobrio"],
+["Eufórico","Euphoric","Eufórico","Эйфория","Euphorisch","Euphorique","Euforico"],
+["Alcoolizado","Tipsy","Alcopado","Навеселе","Angetrunken","Éméché","Brillo"],
+["Embriagado","Drunk","Ebrio","Пьян","Betrunken","Ivre","Ubriaco"],
+["Intoxicado","Intoxicated","Intoxicado","Опьянение","Stark betrunken","Intoxiqué","Intossicato"],
+["Coma alcoólico","Alcoholic coma","Coma etílico","Алкогольная кома","Alkoholkoma","Coma éthylique","Coma etilico"],
+["Embriaguez recuperada no descanso curto","Intoxication recovered on short rest","Embriaguez recuperada en descanso corto","Снижение опьянения при коротком отдыхе","Trunkenheitsabbau bei kurzer Rast","Ivresse récupérée au repos court","Ebbrezza recuperata nel riposo breve"],
+["Embriaguez recuperada no descanso longo","Intoxication recovered on long rest","Embriaguez recuperada en descanso largo","Снижение опьянения при долгом отдыхе","Trunkenheitsabbau bei langer Rast","Ivresse récupérée au repos long","Ebbrezza recuperata nel riposo lungo"],
 ["Consumido durante o descanso.","Consumed during rest.","Consumido durante el descanso.","Употребляется во время отдыха.","Wird während der Rast verbraucht.","Consommé pendant le repos.","Consumato durante il riposo."],
 ["Até 8 horas ou o próximo descanso.","Up to 8 hours or the next rest.","Hasta 8 horas o el siguiente descanso.","До 8 часов или следующего отдыха.","Bis zu 8 Stunden oder zur nächsten Rast.","Jusqu'à 8 heures ou au prochain repos.","Fino a 8 ore o al prossimo riposo."],
 ["Cantil reutilizável","Reusable waterskin","Cantimplora reutilizable","Многоразовая фляга","Wiederverwendbarer Wasserschlauch","Gourde réutilisable","Borraccia riutilizzabile"],
