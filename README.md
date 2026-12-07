@@ -1,4 +1,6 @@
-# Arkhron [D&D5e] — Survival & Rest v0.8.0
+# Arkhron [D&D5e] — Survival & Rest v0.8.1
+
+The Items directory also contains **Arkhron — Provisions**, organized by seven language folders, each containing 30 localized items in six categories. Earlier catalog folders and items are migrated without replacing existing item IDs or custom properties. Compendiums remain available independently.
 
 ## Configuração modular
 

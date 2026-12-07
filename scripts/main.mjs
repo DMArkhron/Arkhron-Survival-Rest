@@ -1,7 +1,7 @@
 import {LANGUAGES,translate} from "./i18n.mjs";
-import {categoryLabel,flavorText} from "./descriptions.mjs";
+import {CATEGORY_LABELS,categoryLabel,categoryFor,flavorText} from "./descriptions.mjs";
 import {stageEffects} from "./stages.mjs";
-import {languageCatalog,localizedDescription} from "./compendium.mjs";
+import {languageCatalog,localizedDescription,catalogIdentity,inferCatalogLanguage} from "./compendium.mjs";
 import {SETTINGS_GROUPS,settingText,settingHint} from "./settings.mjs";
 import {ENVIRONMENTS,calculateRest,planConsumption,mergeItemUpdates,INTOX_CAP,intoxAfter,catalogData,CANTEEN_ID,canFillCanteen,stageIndex,stageName,INTOX_RECOVERY,nutritionOutcome,restRuleState} from "./model.mjs";
 const ID="arkhron-survival",MARK="arkhronSurvivalRest",plans=new Map(),busy=new Set();
@@ -84,6 +84,7 @@ function catalogUpdate(item){
 }
 async function refreshCatalog(){
   if(!game.user.isGM||game.users.activeGM?.id!==game.user.id)return;
+  await createWorldCatalog();
   const updates=game.items.map(i=>catalogUpdate(i)).filter(Boolean);if(updates.length)await Item.updateDocuments(updates);
   const actors=new Map(game.actors.map(a=>[a.uuid,a]));
   for(const scene of game.scenes)for(const token of scene.tokens)if(!token.actorLink&&token.actor)actors.set(token.actor.uuid,token.actor);
@@ -91,6 +92,53 @@ async function refreshCatalog(){
     const items=actor.items.map(i=>catalogUpdate(i)).filter(Boolean);if(items.length)await actor.updateEmbeddedDocuments("Item",items);
     await syncIntox(actor);
     if(!get("nutritionEnabled")&&valid(actor))await syncFoodBonus(actor,null);
+  }
+}
+async function createWorldCatalog(){
+  const rootName="Arkhron — Provisions";
+  const root=game.folders.find(f=>f.type==="Item"&&!f.folder&&f.name===rootName)??await Folder.create({name:rootName,type:"Item",flags:{[ID]:{worldCatalogRoot:true}}});
+  const languages=["en",...Object.keys(LANGUAGES).filter(l=>l!=="en")],languageFolders={},categories={};
+  for(const lang of languages){
+    languageFolders[lang]=game.folders.find(f=>f.type==="Item"&&f.folder?.id===root.id&&(f.getFlag(ID,"worldCatalogLanguage")===lang||f.name===LANGUAGES[lang]))??await Folder.create({name:LANGUAGES[lang],type:"Item",folder:root.id,flags:{[ID]:{worldCatalogLanguage:lang}}});
+    categories[lang]={};
+  }
+  const underRoot=folder=>{for(let f=folder;f;f=f.folder)if(f.id===root.id)return true;return false;};
+  const catalogFlags=item=>item.flags?.[ID]??{};
+  const identify=item=>catalogIdentity(catalogFlags(item));
+  const legacyFolders=game.folders.filter(f=>f.type==="Item"&&f.folder?.id===root.id&&Object.hasOwn(CATEGORY_LABELS,f.getFlag(ID,"category")??""));
+  // Reuse the six pre-0.8 catalog folders where possible, preserving their documents.
+  for(const folder of legacyFolders){
+    const key=folder.getFlag(ID,"category");
+    const labels=languages.filter(l=>categoryLabel(key,l)===folder.name);
+    const content=game.items.filter(i=>i.folder?.id===folder.id);
+    const counts=new Map();
+    for(const item of content){const id=identify(item);if(!id)continue;const lang=inferCatalogLanguage(id,item.name,catalogFlags(item).catalogLanguage,labels[0]??get("language"));counts.set(lang,(counts.get(lang)??0)+1);}
+    const lang=labels.length===1?labels[0]:[...counts].sort((a,b)=>b[1]-a[1])[0]?.[0]??labels[0]??get("language");
+    if(!languageFolders[lang]||content.some(i=>!identify(i))||game.folders.some(f=>f.folder?.id===folder.id))continue;
+    const existing=game.folders.find(f=>f.type==="Item"&&f.folder?.id===languageFolders[lang].id&&(f.getFlag(ID,"category")===key||f.name===categoryLabel(key,lang)));
+    if(!existing)await folder.update({folder:languageFolders[lang].id,["flags."+ID+".worldCatalogLanguage"]:lang});
+  }
+  for(const lang of languages)for(const key of Object.keys(CATEGORY_LABELS)){
+    const parent=languageFolders[lang],name=categoryLabel(key,lang);
+    categories[lang][key]=game.folders.find(f=>f.type==="Item"&&f.folder?.id===parent.id&&(f.getFlag(ID,"category")===key||f.name===name))??await Folder.create({name,type:"Item",folder:parent.id,flags:{[ID]:{category:key,worldCatalogLanguage:lang}}});
+  }
+  const found=new Map(languages.map(l=>[l,new Set()])),moves=[];
+  for(const item of game.items){
+    const id=identify(item);if(!id||!underRoot(item.folder)||item.system.container)continue;
+    const data=catalogData(id);if(!data&&id!==CANTEEN_ID)continue;
+    const folderLang=languages.find(l=>Object.values(categories[l]).some(f=>f.id===item.folder?.id)||languageFolders[l].id===item.folder?.id);
+    const lang=inferCatalogLanguage(id,item.name,catalogFlags(item).catalogLanguage,folderLang??get("language"));
+    const category=categoryFor(id,data?.provision.kind,data?.provision.skill),target=categories[lang][category];
+    found.get(lang).add(id);
+    const change={_id:item.id};
+    if(item.folder?.id!==target.id)change.folder=target.id;
+    if(catalogFlags(item).catalogLanguage!==lang)change["flags."+ID+".catalogLanguage"]=lang;
+    if(Object.keys(change).length>1)moves.push(change);
+  }
+  if(moves.length)await Item.updateDocuments(moves);
+  for(const lang of languages){
+    const missing=languageCatalog(lang).items.filter(({source})=>!found.get(lang).has(catalogIdentity(source.flags[ID])));
+    if(missing.length)await Item.createDocuments(missing.map(({source,category})=>({...source,folder:categories[lang][category].id})));
   }
 }
 async function createRulesCompendium(){

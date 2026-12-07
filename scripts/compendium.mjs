@@ -31,3 +31,11 @@ export function languageCatalog(lang){
  const code=lang.toLowerCase(),guide=RULE_GUIDES[lang];
  return {lang,folder:LANGUAGES[lang],itemPack:"arkhron-survival-items-"+code,guidePack:"arkhron-survival-guide-"+code,labels:packLabels[lang],items:localizedItems(lang),journal:{name:guide.title,flags:{[ID]:{guideLanguage:lang}},pages:[{name:guide.title,type:"text",text:{content:guideHTML(lang),format:1}}]}};
 }
+export function catalogIdentity(flags){return flags?.canteen===true?CANTEEN_ID:flags?.provision?.catalogId??null;}
+export function inferCatalogLanguage(id,name,explicit,fallback="en"){
+ if(Object.hasOwn(LANGUAGES,explicit??""))return explicit;
+ const base=id===CANTEEN_ID?"Cantil reutilizável":catalogData(id)?.name;
+ if(!base)return Object.hasOwn(LANGUAGES,fallback)?fallback:"en";
+ const matches=Object.keys(LANGUAGES).filter(lang=>translate(base,lang)===name);
+ return matches.length===1?matches[0]:matches.includes(fallback)?fallback:matches[0]??(Object.hasOwn(LANGUAGES,fallback)?fallback:"en");
+}
