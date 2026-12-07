@@ -23,3 +23,16 @@ test("native item updates merge without overwriting conflicting quantities",()=>
  assert.deepEqual(mergeItemUpdates([{_id:"a","system.uses.spent":0}],[{_id:"a","system.quantity":2}]),[{_id:"a","system.uses.spent":0,"system.quantity":2}]);
  assert.equal(mergeItemUpdates([{_id:"a",system:{quantity:3}}],[{_id:"a","system.quantity":2}]),null);
 });
+import {INTOX_CAP,intoxAfter,PROVISIONS} from "../scripts/model.mjs";
+test("intoxication recovers before drinking and is capped",()=>{
+  assert.equal(intoxAfter(3,2,2),3);
+  assert.equal(intoxAfter(1,0,2),0);
+  assert.equal(intoxAfter(5,3,0),INTOX_CAP);
+  assert.equal(intoxAfter(undefined,0,0),0);
+});
+test("catalog contains distinct food, water and alcoholic provisions",()=>{
+  assert.equal(new Set(PROVISIONS.map(p=>p[0])).size,9);
+  assert.deepEqual(PROVISIONS.filter(p=>p[2]==="alcohol").map(p=>p[4]),[1,2,3]);
+  assert.equal(PROVISIONS.filter(p=>p[2]!=="alcohol").every(p=>p[4]===0),true);
+  assert.equal(calculateRest({stress:5,food:true,water:true,bonusRelief:2}).after,2);
+});
